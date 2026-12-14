@@ -1,33 +1,24 @@
 # SysPilot Engine
 
-An operations agent for SAP and Linux fleets on the SUSE stack. You ask in a chat; the agent reads from your
-monitoring and management systems and from your hosts, cites the official SUSE documentation, and proposes changes
-as plans that a person approves.
+**Bring your own LLM. Connect your infrastructure. Talk to your fleet in plain English.**
 
-> [!WARNING]
-> **Pre-production.** The check that limits the agent's own SSH commands to read-only ones has known gaps: some
-> commands that change a system pass it and run without approval. Do not treat it as a security boundary yet.
-> Connect test systems only, or use an SSH login without root or sudo rights.
-
-![The approvals panel beside a chat: a plan with its commands, rollback and verification, waiting for a decision](docs/images/approvals.png)
-
-## What it does
-
-- **Answers questions about the fleet** from Trento, SUSE Multi-Linux Manager, Prometheus and Loki, and over SSH
-  when it needs detail those do not hold.
-- **Proposes changes as plans.** Each step has a command, a rollback and a verification. High-risk plans need an
-  administrator.
-- **Follows runbooks.** 19 skills for SLES patching, live patching, CVE triage, HANA system replication, Pacemaker
-  clusters and more, plus your own.
-- **Writes root cause reports** with a timeline and sources, downloadable as Markdown or PDF.
-- **Runs scheduled tasks** such as a morning health report, and sends them by mail or Microsoft Teams.
-- **Remembers incidents** and recalls them when a similar problem comes up.
-- **Serves teams.** Accounts, four roles, separate organisations and a tamper-evident audit log.
-- **Uses the model you choose**: any OpenAI-compatible endpoint (including a self-hosted one) or Anthropic.
-
-It has a web UI (light and dark, 16 themes), a terminal client and an HTTP API.
+SysPilot is an AI operations agent for SAP and Linux fleets on the SUSE stack. Plug in your preferred LLM (OpenAI, Anthropic, OpenRouter, Ollama, or any OpenAI-compatible endpoint), connect your monitoring and hosts (MCP + SSH), and investigate issues, run diagnostics, generate root-cause reports, and propose safe, human-approved remediations—all from a single chat.
 
 ![The start screen: hosts, connectors, runbooks and four checks to start with](docs/images/overview.png)
+
+## Key features
+
+- **Bring Your Own LLM (BYOL):** Works with **OpenAI**, **Anthropic**, **OpenRouter**, **Ollama**, or any OpenAI-compatible self-hosted endpoint with tool calling.
+- **Connect & talk to your infra:** Ask questions in plain English across your entire fleet. Reads live state from **MCP integrations** (Trento, SUSE Multi-Linux Manager, Prometheus, Loki) and runs read-only **SSH diagnostics** on your Linux/SAP hosts when deeper inspection is needed.
+- **Safe, human-approved changes:** The agent never modifies a server on its own. It proposes step-by-step **remediation plans** with verification, file backups, `snapper` snapshots, and automatic rollback—and waits for a human to click **Approve**.
+- **Built-in & self-learning runbooks:** Ships with 19 SUSE/SAP skills (patching, live patching, CVE triage, HANA system replication, Pacemaker clusters, and more). After resolving issues, SysPilot learns new reusable skills and remembers past incidents automatically.
+- **Grounded in official SUSE documentation:** Pre-indexes official SUSE docs locally using SQLite FTS5—no external vector DB required—and cites exact documentation URLs.
+- **Root Cause Analysis (RCA) reports:** Generates standalone incident reports with timelines, quoted command evidence, and documentation links, downloadable as **Markdown** or **PDF**.
+- **Scheduled tasks & alerts:** Run recurring fleet health checks (e.g., morning reports) and deliver findings via email or Microsoft Teams.
+- **Built for teams:** Multi-user accounts, 4 RBAC roles, separate organizations, encrypted credential storage, and a tamper-evident audit log.
+- **Web UI, CLI & API:** Includes a modern web UI (light/dark, 16 themes), a terminal client (`./syspilot`), and an HTTP API.
+
+![The approvals panel beside a chat: a plan with its commands, rollback and verification, waiting for a decision](docs/images/approvals.png)
 
 ## How it works
 
@@ -96,6 +87,11 @@ helm install syspilot deploy/helm/syspilot -n syspilot --create-namespace \
 [Deployment](docs/deployment.md) covers certificates, network rules, an external database, backup and upgrade.
 
 ## Safety
+
+> [!WARNING]
+> **Pre-production.** The check that limits the agent's own SSH commands to read-only ones has known gaps: some
+> commands that change a system pass it and run without approval. Do not treat it as a security boundary yet.
+> Connect test systems only, or use an SSH login without root or sudo rights.
 
 - **The agent's own commands** must pass a read-only allowlist. See the warning above: the allowlist has gaps.
 - **Changes** are proposed as a plan. The engine sets the risk level from the commands, refuses catastrophic ones
