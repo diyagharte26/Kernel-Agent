@@ -1,0 +1,20 @@
+SysPilot Engine {{ .Chart.AppVersion }} is starting in namespace {{ .Release.Namespace }}.
+
+  kubectl -n {{ .Release.Namespace }} rollout status deploy/{{ include "syspilot.fullname" . }}
+
+A sign-in link for the first account (treat it like a password):
+
+  kubectl -n {{ .Release.Namespace }} exec deploy/{{ include "syspilot.fullname" . }} -- syspilot open --no-browser
+{{ if .Values.ingress.enabled }}
+It is served at {{ include "syspilot.publicUrl" . }}
+{{- else }}
+No ingress is enabled. To look at it from your machine:
+
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "syspilot.fullname" . }} 8010:{{ .Values.service.port }}
+
+and open the sign-in link as it is printed.
+{{- end }}
+{{ if and .Values.postgresql.enabled (not .Values.postgresql.auth.existingSecret) (not .Values.postgresql.auth.password) }}
+The database passwords were generated and are kept in the Secret {{ include "syspilot.postgresql.fullname" . }}.
+{{- end }}
+Back up the database and the engine's data volume together: the volume holds the key that decrypts the stored credentials.

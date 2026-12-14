@@ -1,0 +1,38 @@
+# Optional. Hosts and MCP servers are normally added in the UI (Settings → Hosts, Settings → MCP servers).
+# Use this file instead if you keep your fleet in version control or configuration management:
+# copy it to config/inventory.yaml (git-ignored). Entries from the file are read-only in the UI.
+# The values below are placeholders from the documentation address range.
+# Secrets can be written inline or referenced as ${ENV_VAR} and supplied through the environment / .env.
+
+hosts:
+  - name: hana-node1            # how the agent and operators refer to the host
+    address: 192.0.2.11
+    user: root                  # for a non-root user add `become: true` (passwordless sudo required)
+    password: ${HANA_NODE1_PASSWORD}
+    # key_file: ~/.ssh/id_ed25519   # preferred over passwords
+    os: SLES for SAP 15 SP7
+    tags: [sap, hana, cluster, prod]
+    description: HANA scale-up primary, SID HA1, instance 10
+
+  - name: rhel-app1
+    address: 192.0.2.40
+    user: cloud-user
+    become: true
+    key_file: ~/.ssh/id_ed25519
+    os: RHEL 9 (SUSE Multi-Linux Support)
+    tags: [linux, rhel]
+
+# MCP servers are optional. Only their read-only tools are given to the agent (see README).
+mcp_servers:
+  - name: trento
+    url: http://192.0.2.20:5000/mcp
+    api_key: ${TRENTO_MCP_TOKEN}      # sent as "Authorization: Bearer <key>"
+    description: Trento checks, clusters, hosts and SAP systems
+  - name: prometheus
+    url: http://192.0.2.30:30084/mcp
+    # allow_tools: ["execute_*"]      # expose tools the engine cannot recognise as read-only
+    # deny_tools: ["delete_*"]
+
+policy:
+  # Extra binaries ssh_run may execute without approval. Only add tools that cannot change state.
+  extra_readonly_commands: []

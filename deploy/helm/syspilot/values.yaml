@@ -1,0 +1,119 @@
+# SysPilot Engine on Kubernetes. One engine pod (it must stay one: the scheduler, the SSH connections and the
+# rate limits live in the process), its data volume, and PostgreSQL: bundled here, or one you already run.
+
+image:
+  repository: syspilot-engine      # build with `docker build -t <registry>/syspilot-engine:<tag> .` and push
+  tag: ""                          # default: the chart's appVersion
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+engine:
+  # The address people open, e.g. https://syspilot.example.internal. Default: https://<ingress.host>.
+  publicUrl: ""
+  # Whose X-Forwarded-For and X-Forwarded-Proto are believed: the pod network of your ingress controller.
+  # The default covers the private ranges; narrow it to the controller's pod CIDR where you can.
+  trustedProxies: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10"
+  # auto: download and index the SUSE documentation on first start (needs documentation.suse.com). off: do not.
+  kbIngest: auto
+  scheduler: true
+  openSignup: false
+  google:
+    clientId: ""
+    allowed: ""
+  # A Secret of yours whose keys become environment variables, e.g. ENGINE_SECRET_KEY (the key that encrypts stored
+  # credentials) and ENGINE_API_TOKEN. Without it, both are generated on first start and kept on the data volume.
+  existingSecret: ""
+  # More environment variables, e.g. an outgoing proxy:
+  #   - { name: HTTPS_PROXY, value: "http://proxy.example.internal:3128" }
+  #   - { name: NO_PROXY, value: ".svc,.cluster.local,10.0.0.0/8" }
+  extraEnv: []
+  # Seconds to wait for PostgreSQL at start before giving up (the pod is then restarted).
+  dbWaitSeconds: 120
+
+# The engine's data volume: encryption key, engine token, pinned host keys, your skills, documentation index.
+# Back it up together with the database: without secret.key the stored credentials cannot be decrypted.
+persistence:
+  enabled: true
+  size: 2Gi
+  storageClass: ""
+  accessMode: ReadWriteOnce
+  existingClaim: ""
+
+service:
+  type: ClusterIP
+  port: 8010
+
+ingress:
+  enabled: false
+  className: ""
+  host: syspilot.example.internal
+  tls:
+    enabled: true
+    secretName: ""                 # default: <release>-syspilot-tls; create it, or let cert-manager do so
+  annotations:
+    # Answers in the chat are a stream: the ingress must not buffer them or cut them off. These are for ingress-nginx
+    # (also RKE2's); Traefik needs none.
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-body-size: 16m
+
+# PostgreSQL in the cluster: one instance with a volume of its own. On first start it creates the engine's role,
+# which owns its database and is neither a superuser nor allowed to bypass row level security.
+postgresql:
+  enabled: true
+  image:
+    repository: postgres
+    tag: 17-alpine
+    pullPolicy: IfNotPresent
+  auth:
+    username: syspilot
+    database: syspilot
+    # Left empty, both passwords are generated at the first install and kept in a Secret across upgrades. Tools that
+    # render the chart without asking the cluster (helm template, Argo CD) cannot keep them: set them, or use
+    # existingSecret (keys: password, admin-password).
+    password: ""
+    adminPassword: ""
+    existingSecret: ""
+  persistence:
+    size: 8Gi
+    storageClass: ""
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 1Gi }
+
+# A PostgreSQL server you already run (postgresql.enabled: false). The role must own the database and must be
+# neither a superuser nor BYPASSRLS; the engine refuses to start otherwise. See deploy/README.md for the SQL.
+externalDatabase:
+  host: ""
+  port: 5432
+  database: syspilot
+  username: syspilot
+  password: ""
+  existingSecret: ""
+  existingSecretKey: password
+  sslmode: ""                      # e.g. require or verify-full
+
+# Who may connect. PostgreSQL accepts the engine only. The engine accepts everybody in the cluster unless
+# ingressFrom names the peers, e.g. the namespace of the ingress controller:
+#   ingressFrom:
+#     - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: ingress-nginx } }
+# Outgoing connections of the engine (SSH to your hosts, HTTPS to the model and MCP servers) are not restricted.
+networkPolicy:
+  enabled: true
+  ingressFrom: []
+
+serviceAccount:
+  create: true
+  name: ""
+
+resources:
+  requests: { cpu: 100m, memory: 256Mi }
+  limits: { memory: 1Gi }
+
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}

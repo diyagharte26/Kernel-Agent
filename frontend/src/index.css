@@ -1,0 +1,476 @@
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+@import "tailwindcss";
+
+/* SysPilot Engine UI.
+
+   Direction
+     Product    An operations agent for Linux and SAP fleets: it diagnoses in a chat and changes a host only
+                after a person approves the plan.
+     Character  Exact, calm, operational.
+     World      An operations console: terminal output, change tickets, runbooks. Ink neutrals, mono for commands.
+     Moments    The transcript of an investigation, and the plan that waits for approval.
+     Signature  A command is always written the same way: host, prompt sign, command, in mono.
+
+   Colour  One neutral ramp per theme, three text roles, one accent (the brand blue by default), semantic colours
+           for meaning only. Borders are hairlines derived from the text colour. No hue gradients, glows or
+           coloured shadows of its own. Surfaces are glass over a soft light made from the theme's accent, on
+           the introduction, the sign-in page and inside the app (see "Glass" at the end of this file).
+   Type    Inter for the interface, JetBrains Mono for commands and figures. Weights 400, 500 and 600.
+   Motion  One easing curve, three durations, opacity and transform only. Nothing loops unless it is live.
+
+   The values below are the default theme (SysPilot). lib/theme.ts replaces them when another theme is chosen. */
+
+:root {
+  --page: #0a0f1b;
+  --side: #070b14;
+  --surface: #0f1525;
+  --raised: #161d30;
+  --hover: #1c2439;
+  --fg: #eef2fa;
+  --fg2: #a9b1c4;
+  --muted: #7f88a0;
+  --accent: #2563eb;
+  --accent-fg: #ffffff;
+  --accent-text: #7aa8ff;
+  --ok: #3ccb8e;
+  --warn: #e3b256;
+  --danger: #f0736c;
+  --code: #060a13;
+
+  --line: color-mix(in srgb, var(--fg) 9%, transparent);
+  --line-strong: color-mix(in srgb, var(--fg) 17%, transparent);
+  --scrim: rgb(0 0 0 / 0.6);
+  --float: 0 0 0 1px var(--line-strong);
+  /* Chart series, in a fixed order that keeps neighbours apart for colour-blind readers. Checked against the
+     surface of every theme; they do not change with the theme, only with dark and light. */
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
+  color-scheme: dark;
+}
+:root[data-mode="light"] {
+  --page: #f6f8fc;
+  --side: #eef2f9;
+  --surface: #ffffff;
+  --raised: #f0f3f9;
+  --hover: #e5eaf3;
+  --fg: #0f172a;
+  --fg2: #46526a;
+  --muted: #5e6b82;
+  --accent: #0a58ca;
+  --accent-fg: #ffffff;
+  --accent-text: #0a58ca;
+  --ok: #15803d;
+  --warn: #8a5a00;
+  --danger: #c0352b;
+  --code: #f1f4fa;
+
+  --line: color-mix(in srgb, var(--fg) 11%, transparent);
+  --line-strong: color-mix(in srgb, var(--fg) 20%, transparent);
+  --scrim: rgb(15 23 42 / 0.35);
+  --float: 0 0 0 1px var(--line), 0 8px 24px rgb(0 0 0 / 0.06);
+  color-scheme: light;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-side: var(--side);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-fg2: var(--fg2);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-text: var(--accent-text);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --color-code: var(--code);
+  --color-scrim: var(--scrim);
+
+  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 20px;
+  --text-base: 14px;
+  --text-base--line-height: 22px;
+  --text-lg: 16px;
+  --text-lg--line-height: 24px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-float: var(--float);
+}
+
+@layer base {
+  * {
+    border-color: var(--line);
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 22px;
+    font-feature-settings: "cv11", "ss03";
+    -webkit-font-smoothing: antialiased;
+  }
+  code,
+  pre,
+  kbd {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-variant-ligatures: none;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+  }
+  a {
+    color: var(--accent-text);
+    text-underline-offset: 3px;
+  }
+}
+
+@layer components {
+  /* Form controls share one shape. */
+  .control {
+    width: 100%;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid var(--line-strong);
+    background: var(--page);
+    color: var(--fg);
+    font: inherit;
+    transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+  }
+  .control::placeholder {
+    color: var(--muted);
+  }
+  .control:hover {
+    border-color: color-mix(in srgb, var(--fg) 28%, transparent);
+  }
+  .control:focus {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 0;
+    border-color: transparent;
+  }
+  textarea.control {
+    height: auto;
+    padding: 8px 12px;
+    line-height: 20px;
+    resize: vertical;
+  }
+  select.control {
+    padding-right: 8px;
+  }
+
+  /* Markdown written by the model. */
+  .md > :first-child {
+    margin-top: 0;
+  }
+  .md > :last-child {
+    margin-bottom: 0;
+  }
+  .md p,
+  .md ul,
+  .md ol,
+  .md pre,
+  .md table {
+    margin: 8px 0;
+  }
+  .md ul,
+  .md ol {
+    padding-left: 20px;
+  }
+  .md ul {
+    list-style: disc;
+  }
+  .md ol {
+    list-style: decimal;
+  }
+  .md li {
+    margin: 4px 0;
+  }
+  .md h1,
+  .md h2,
+  .md h3,
+  .md h4 {
+    margin: 16px 0 8px;
+    font-weight: 600;
+    font-size: 15px;
+    line-height: 22px;
+  }
+  .md strong {
+    font-weight: 600;
+  }
+  .md code {
+    background: var(--code);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+  .md pre {
+    background: var(--code);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px;
+    overflow-x: auto;
+  }
+  .md .codeblock {
+    margin: 8px 0;
+  }
+  .md .codeblock pre {
+    margin: 0;
+  }
+  .md pre code {
+    background: none;
+    border: 0;
+    padding: 0;
+  }
+  .md table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .md th,
+  .md td {
+    border: 1px solid var(--line);
+    padding: 4px 8px;
+    text-align: left;
+    vertical-align: top;
+  }
+  .md th {
+    font-weight: 500;
+    color: var(--fg2);
+    background: var(--raised);
+  }
+  .md blockquote {
+    margin: 8px 0;
+    padding-left: 12px;
+    border-left: 2px solid var(--line-strong);
+    color: var(--fg2);
+  }
+}
+
+/* What the agent is doing while it works: a light passes over the words, in the text colours only. */
+.shimmer {
+  background: linear-gradient(90deg, var(--muted) 0%, var(--muted) 35%, var(--fg) 50%, var(--muted) 65%, var(--muted) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 2.2s linear infinite;
+}
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0% 0; }
+}
+@keyframes breathe {
+  0%, 100% { transform: rotate(0deg) scale(0.85); opacity: 0.6; }
+  50% { transform: rotate(90deg) scale(1.1); opacity: 1; }
+}
+.breathe { animation: breathe 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+
+/* A change of theme cross-fades the page. */
+:root.theming::view-transition-old(root),
+:root.theming::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: var(--ease-out);
+}
+
+/* Glass, for the introduction and the sign-in page: translucent surfaces that blur what lies behind them, over a
+   soft light made from the theme's accent. Opaque where the browser cannot blur, or where the person asks for less
+   transparency. Every colour is derived from the theme, so all palettes and both modes get it. */
+:root {
+  --glass: color-mix(in srgb, var(--surface) 56%, transparent);
+  --glass-strong: color-mix(in srgb, var(--surface) 80%, transparent);
+  --glass-line: color-mix(in srgb, var(--fg) 11%, transparent);
+  --glass-line-hover: color-mix(in srgb, var(--fg) 22%, transparent);
+  --glass-shine: color-mix(in srgb, #ffffff 7%, transparent);
+  --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 18px 44px -18px rgb(0 0 0 / 0.6);
+  --glass-shadow-hover: 0 1px 2px rgb(0 0 0 / 0.25), 0 26px 56px -20px rgb(0 0 0 / 0.7);
+  --orb-a: color-mix(in srgb, var(--accent) 34%, transparent);
+  --orb-b: color-mix(in srgb, var(--accent-text) 20%, transparent);
+  --orb-c: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+:root[data-mode="light"] {
+  --glass: color-mix(in srgb, var(--surface) 62%, transparent);
+  --glass-strong: color-mix(in srgb, var(--surface) 84%, transparent);
+  --glass-line: color-mix(in srgb, var(--fg) 10%, transparent);
+  --glass-line-hover: color-mix(in srgb, var(--fg) 20%, transparent);
+  --glass-shine: color-mix(in srgb, #ffffff 85%, transparent);
+  --glass-shadow: 0 1px 2px rgb(15 23 42 / 0.05), 0 18px 44px -20px rgb(15 23 42 / 0.2);
+  --glass-shadow-hover: 0 1px 2px rgb(15 23 42 / 0.06), 0 26px 56px -22px rgb(15 23 42 / 0.28);
+  --orb-a: color-mix(in srgb, var(--accent) 24%, transparent);
+  --orb-b: color-mix(in srgb, var(--accent-text) 15%, transparent);
+  --orb-c: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+@layer components {
+  .glass,
+  .glass-strong {
+    border: 1px solid var(--glass-line);
+    box-shadow: inset 0 1px 0 var(--glass-shine), var(--glass-shadow);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+  }
+  .glass {
+    background: var(--glass);
+  }
+  .glass-strong {
+    background: var(--glass-strong);
+  }
+  /* A card that answers the pointer: it rises a little and its edge brightens. */
+  .glass-lift {
+    transition: transform 260ms var(--ease-out), border-color 260ms var(--ease-out), box-shadow 260ms var(--ease-out);
+  }
+  .glass-lift:hover {
+    transform: translateY(-3px);
+    border-color: var(--glass-line-hover);
+    box-shadow: inset 0 1px 0 var(--glass-shine), var(--glass-shadow-hover);
+  }
+  .glass .control {
+    background: color-mix(in srgb, var(--page) 72%, transparent);
+  }
+
+  /* The light behind the glass: a faint grid near the top and three soft pools of the accent colour. */
+  .ambient-grid {
+    background-image: linear-gradient(to right, var(--line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+    background-size: 64px 64px;
+    -webkit-mask-image: radial-gradient(ellipse 75% 55% at 50% 0%, #000 15%, transparent 72%);
+    mask-image: radial-gradient(ellipse 75% 55% at 50% 0%, #000 15%, transparent 72%);
+    opacity: 0.55;
+  }
+  .ambient-orb {
+    position: absolute;
+    border-radius: 9999px;
+    will-change: transform;
+  }
+  .ambient-orb-a { background: radial-gradient(closest-side, var(--orb-a), transparent); }
+  .ambient-orb-b { background: radial-gradient(closest-side, var(--orb-b), transparent); }
+  .ambient-orb-c { background: radial-gradient(closest-side, var(--orb-c), transparent); }
+
+  /* The one thing in the example that waits for a person: the approve button breathes until it is pressed. */
+  .cue {
+    animation: cue 1.8s var(--ease-out) infinite;
+  }
+}
+@keyframes cue {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+
+/* Inside the app. The surface colours are re-pointed at translucent ones, so chat, settings, schedules, setup and
+   the approvals drawer pick the glass up without knowing about it. Only the few large surfaces (sidebar, bars,
+   composer, drawer) blur: a long chat has hundreds of rows, and behind a smooth light blur would not show. */
+:root {
+  --glass-surface: color-mix(in srgb, var(--surface) 62%, transparent);
+  --glass-raised: color-mix(in srgb, var(--raised) 74%, transparent);
+  --glass-side: color-mix(in srgb, var(--side) 58%, transparent);
+}
+.app-glass {
+  --surface: var(--glass-surface);
+  --raised: var(--glass-raised);
+  --side: var(--glass-side);
+}
+.app-glass .ambient-orb {
+  opacity: 0.75;
+}
+
+@layer components {
+  /* A card or a list of rows: a lit top edge and a soft shadow. */
+  .pane {
+    box-shadow: inset 0 1px 0 var(--glass-shine), 0 1px 2px rgb(0 0 0 / 0.1), 0 10px 30px -22px rgb(0 0 0 / 0.55);
+  }
+  /* The large surfaces that things scroll behind. */
+  .blurred {
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    backdrop-filter: blur(20px) saturate(150%);
+  }
+  /* A floating box over text or lines: nearly solid, so it is always readable. */
+  .popover {
+    background: color-mix(in srgb, var(--fg) 4%, var(--page));
+    border: 1px solid var(--glass-line-hover);
+    box-shadow: inset 0 1px 0 var(--glass-shine), var(--glass-shadow);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-surface: var(--surface);
+    --glass-raised: var(--raised);
+    --glass-side: var(--side);
+  }
+  .blurred {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glass-side: var(--side);
+  }
+  .glass,
+  .glass-strong {
+    background: var(--surface);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-strong {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

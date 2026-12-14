@@ -1,0 +1,17 @@
+# TLS in front of the engine. SYSPILOT_TLS decides where the certificate comes from:
+#   internal                        Caddy's own CA (default; import its root certificate, or expect a browser warning)
+#   /certs/tls.crt /certs/tls.key   your certificate, from the certs/ folder next to this file
+#   you@example.com                 Let's Encrypt, when the name is public and ports 80/443 are reachable from outside
+{$SYSPILOT_DOMAIN} {
+	tls {$SYSPILOT_TLS:internal}
+
+	header -Server
+
+	# Compress the UI's files only: answers in the chat are a stream and must not be held back.
+	@static path /ui/*
+	encode @static zstd gzip
+
+	reverse_proxy engine:8010 {
+		flush_interval -1
+	}
+}
