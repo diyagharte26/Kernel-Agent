@@ -90,9 +90,10 @@ def _cmd(result: CommandResult) -> dict:
 class RemediationService:
     def __init__(self, settings: Settings, db: Database, inventory: Inventory, ssh: Executor,
                  on_finished: Callable[[dict, str], Awaitable[None]] | None = None,
-                 on_proposed: Callable[[dict], Awaitable[None]] | None = None):
+                 on_proposed: Callable[[dict], Awaitable[None]] | None = None, actions=None):
         self.settings, self.db, self.inventory, self.ssh = settings, db, inventory, ssh
         self.on_finished, self.on_proposed = on_finished, on_proposed
+        self.actions = actions            # actions.ActionRunner: carries out plans that call an API (plan["kind"] == "api")
         self._host_locks: dict[str, asyncio.Lock] = {}
         self._tasks: set[asyncio.Task] = set()
 
@@ -138,9 +139,19 @@ class RemediationService:
         stored = plan.model_dump()
         stored["risk_reasons"] = reasons
         stored["irreversible_steps"] = irreversible
-        approval = self.db.create_approval(session_id, plan.title, plan.risk, stored, who.name)
-        self.db.audit(who.name, "remediation.proposed", {"by": "agent", "id": approval["id"], "title": plan.title,
-                                                         "hosts": plan.hosts, "risk": plan.risk})
+        return self._store(session_id, stored, who)
+
+    async def propose_actions(self, session_id: str | None, raw: dict, who: Principal, concerns: list[str] | None = None) -> dict:
+        """Store an action plan (changes through an API, see actions.py) for a decision."""
+        if self.actions is None:
+            raise PlanError("Action plans are not available in this engine.")
+        return self._store(session_id, await self.actions.prepare(raw, session_id, concerns), who)
+
+    def _store(self, session_id: str | None, stored: dict, who: Principal) -> dict:
+        approval = self.db.create_approval(session_id, stored["title"], stored["risk"], stored, who.name)
+        self.db.audit(who.name, "remediation.proposed", {"by": "agent", "id": approval["id"], "title": stored["title"],
+                                                         "hosts": stored["hosts"], "risk": stored["risk"],
+                                                         "kind": stored.get("kind", "ssh")})
         if self.on_proposed:
             self._spawn(self._tell(approval))
         return approval
@@ -171,9 +182,14 @@ class RemediationService:
             raise PlanError("Request expired: the system state it was based on is stale. Ask the agent to re-diagnose.")
         if approval["risk"] == "high" and not acknowledge_risk:
             raise PlanError("High-risk plan: acknowledge the risk explicitly to approve it.")
-        missing = [h for h in approval["plan"]["hosts"] if h not in self.inventory.hosts]
-        if missing:
-            raise PlanError(f"Hosts no longer in the inventory: {', '.join(missing)}")
+        if _is_api(approval["plan"]):
+            why = self.actions.ready(approval["plan"]) if self.actions is not None else "Action plans are not available."
+            if why:
+                raise PlanError(why)
+        else:
+            missing = [h for h in approval["plan"]["hosts"] if h not in self.inventory.hosts]
+            if missing:
+                raise PlanError(f"Hosts no longer in the inventory: {', '.join(missing)}")
         if not self.db.transition_approval(approval_id, ("pending",), "executing", decided_at=time.time(),
                                            decided_by=actor):
             raise PlanError("Request was decided by someone else in the meantime.")
@@ -186,6 +202,8 @@ class RemediationService:
         targets = self._rollback_targets(approval)
         if approval["status"] not in ROLLBACKABLE or not targets:
             raise PlanError("Nothing to roll back for this request.")
+        if _is_api(approval["plan"]) and not any(s.get("rollback_method") for s in approval["plan"]["steps"]):
+            raise PlanError("This action plan has no undo calls, so there is nothing KernelAgent can roll back.")
         if not self.db.transition_approval(approval_id, ROLLBACKABLE, "rolling_back"):
             raise PlanError("Request changed state in the meantime.")
         self.db.audit(actor, "remediation.rollback_requested", {"id": approval_id, "hosts": targets})
@@ -227,13 +245,17 @@ class RemediationService:
 
     async def _execute(self, approval_id: str) -> None:
         approval = self._get(approval_id)
-        plan = Plan.model_validate(approval["plan"])
-        result: dict = {"started_at": time.time(), "hosts": {h: {"status": "pending"} for h in plan.hosts}}
+        api = _is_api(approval["plan"])
+        plan = approval["plan"] if api else Plan.model_validate(approval["plan"])
+        hosts = plan["hosts"] if api else plan.hosts
+        result: dict = {"started_at": time.time(), "hosts": {h: {"status": "pending"} for h in hosts}}
         save = lambda: self.db.save_approval_result(approval_id, result)  # noqa: E731
         save()
         failed = False
         try:
-            for name in plan.hosts:
+            if api:
+                failed = not await self.actions.run(plan, result["hosts"][hosts[0]], save)    # type: ignore[union-attr]
+            for name in [] if api else hosts:
                 if failed:
                     result["hosts"][name] = {"status": "skipped", "error": "An earlier host failed; rollout stopped."}
                     continue
@@ -397,12 +419,13 @@ class RemediationService:
 
     async def _manual_rollback(self, approval_id: str, targets: list[str]) -> None:
         approval = self._get(approval_id)
-        plan = Plan.model_validate(approval["plan"])
+        api = _is_api(approval["plan"])
+        plan = approval["plan"] if api else Plan.model_validate(approval["plan"])
         result = approval["result"]
         save = lambda: self.db.save_approval_result(approval_id, result)  # noqa: E731
         all_ok = True
         try:
-            for name in reversed(targets):  # undo the rollout in reverse host order
+            for name in [] if api else reversed(targets):  # undo the rollout in reverse host order
                 host = self.inventory.hosts.get(name)
                 state = result["hosts"][name]
                 if host is None:
@@ -411,6 +434,11 @@ class RemediationService:
                     continue
                 async with self._host_locks.setdefault(name, asyncio.Lock()):
                     all_ok &= await self._rollback_host(approval_id, plan, host, state, "manual")
+                save()
+            for name in targets if api else []:
+                if self.actions is None:
+                    raise PlanError("Action plans are not available in this engine.")
+                all_ok &= await self.actions.undo(plan, result["hosts"][name], "manual")
                 save()
         except Exception as exc:  # noqa: BLE001
             result["error"] = f"Rollback crashed: {exc!r}"
@@ -422,10 +450,16 @@ class RemediationService:
         await self._notify(self._get(approval_id), status)
 
 
+def _is_api(plan: dict) -> bool:
+    return isinstance(plan, dict) and plan.get("kind") == "api"
+
+
 def summarize(approval: dict, detail: int = 1500) -> str:
     """Plain-text outcome for the model and the chat transcript."""
     plan, result = approval["plan"], approval.get("result") or {}
-    lines = [f"Remediation {approval['id']} \"{approval['title']}\" is {approval['status'].upper()} (risk {approval['risk']})."]
+    api = _is_api(plan)
+    kind = "Action plan" if api else "Remediation"
+    lines = [f"{kind} {approval['id']} \"{approval['title']}\" is {approval['status'].upper()} (risk {approval['risk']})."]
     if approval.get("note"):
         lines.append(f"Note: {approval['note']}")
     for name in plan["hosts"]:
@@ -434,6 +468,9 @@ def summarize(approval: dict, detail: int = 1500) -> str:
             continue
         lines.append(f"- {name}: {state.get('status')}" + (f" - {state['error']}" if state.get("error") else ""))
         for index, step in enumerate(state.get("steps") or []):
+            if api:
+                lines += _api_step(index, step, detail)
+                continue
             if step.get("status") in ("ok", "pending"):
                 continue
             out = step.get("verify") or step.get("command") or {}
@@ -448,3 +485,28 @@ def summarize(approval: dict, detail: int = 1500) -> str:
                 if action.get("exit") != 0:
                     lines.append(f"      failed: {action['label']} (exit {action.get('exit')})")
     return "\n".join(lines)
+
+
+def _api_step(index: int, step: dict, detail: int) -> list[str]:
+    """One step of an action plan: what the API returned, which actions it scheduled and how each system ended."""
+    out = step.get("command") or {}
+    lines = [f"    step {index + 1} {step['title']}: {step['status']}"]
+    if step.get("status") == "pending":
+        return lines
+    text = (out.get("error") or out.get("stdout") or "").strip()
+    if text:
+        lines.append("    result: " + clip(text, min(detail, 600)).replace("\n", "\n    "))
+    if step.get("action_ids"):
+        lines.append(f"    scheduled action id(s): {', '.join(str(i) for i in step['action_ids'])}")
+    if step.get("note"):
+        lines.append(f"    {step['note']}")
+    for action, systems in (step.get("systems") or {}).items():
+        done = ", ".join(s.get("name") or str(s.get("id")) for s in systems.get("completed") or []) or "none"
+        lines.append(f"    action {action}: completed on {done}")
+        for failed in systems.get("failed") or []:
+            lines.append(f"      FAILED on {failed.get('name')}: " + clip(failed.get("message") or "", min(detail, 800)))
+        if systems.get("in_progress"):
+            lines.append("      still in progress on " + ", ".join(s.get("name") or "" for s in systems["in_progress"]))
+    for system, output in (step.get("details") or {}).items():
+        lines.append(f"    output on {system}:\n      " + clip(output, detail).replace("\n", "\n      "))
+    return lines

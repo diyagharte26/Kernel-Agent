@@ -64,18 +64,13 @@ id_ed25519*
 *.log
 npm-debug.log*
 
-# ── Marketing video (Remotion): sources are committed, heavy media is not.
-#    The compressed demo for the README lives in docs/media/. ──────────────
-marketing-video/out/
-marketing-video/audio/models/
-marketing-video/public/rec/
-marketing-video/public/audio/
-marketing-video/public/ui/
-marketing-video/public/el/
-marketing-video/capture/frames/
+# ── Marketing material: kept on this machine, not published.
+#    The demo the README shows lives in docs/media/. ──────────────
+marketing-video/
+/vidssave.com*.mp4
 
-# ── AI assistants: personal settings stay local, shared project settings may be committed ──
-.claude/settings.local.json
+# ── AI assistants: keep local assistant files out of git ──
+.claude/
 CLAUDE.local.md
 
 # ── Editors and OS ────────────────────────────────────────

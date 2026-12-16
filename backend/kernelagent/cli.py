@@ -267,9 +267,19 @@ def show_plan(approval: dict, results: bool = True) -> None:
     out.print()
     if plan.get("precheck_command"):
         out.print(command_line("pre-check $", plan["precheck_command"]))
+    api = plan.get("kind") == "api"
     for number, step in enumerate(plan["steps"], 1):
         out.print(Text.assemble((f"  {number} ", "dim"), step["title"]))
-        out.print(command_line("$", step["command"]))
+        out.print(command_line("call" if api else "$", step["command"]))
+        if api:
+            if step.get("rollback_method"):
+                out.print(command_line("undo", f"{step['rollback_method']}({json.dumps(step.get('rollback_params') or {})})"))
+            else:
+                out.print(Text("    this step has no rollback", style="yellow"))
+            if step.get("preview"):
+                out.print(Text("    playbook:", style="dim"))
+                out.print(Text("\n".join("      " + line for line in step["preview"].splitlines()[:80]), style="dim"))
+            continue
         if step.get("verify_command"):
             out.print(command_line("verify $", step["verify_command"]))
         if step.get("rollback_command"):
@@ -278,8 +288,12 @@ def show_plan(approval: dict, results: bool = True) -> None:
             out.print(Text(f"    backed up first: {', '.join(step['backup_paths'])}", style="dim"))
         if not step.get("rollback_command") and not step.get("backup_paths") and plan.get("snapshot") == "none":
             out.print(Text("    this step has no rollback", style="yellow"))
-    on_failure = "roll the host back automatically" if plan.get("auto_rollback") else "stop without rollback"
-    out.print(Text(f"  snapshot: {str(plan.get('snapshot', 'none')).replace('_', ' ')} · on failure: {on_failure}", style="dim"))
+    if api:
+        on_failure = "undo the steps that ran" if plan.get("auto_rollback") else "stop without undoing"
+        out.print(Text(f"  through {', '.join(plan['hosts'])} · on failure: {on_failure}", style="dim"))
+    else:
+        on_failure = "roll the host back automatically" if plan.get("auto_rollback") else "stop without rollback"
+        out.print(Text(f"  snapshot: {str(plan.get('snapshot', 'none')).replace('_', ' ')} · on failure: {on_failure}", style="dim"))
     if results:
         show_results(approval)
     out.print()

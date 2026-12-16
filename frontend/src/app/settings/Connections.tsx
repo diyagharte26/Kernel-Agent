@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { Button, Card, Disclosure, Empty, Note, PageHeader, Status, useAction } from "../../components/ui";
-import { api, type ConnectionsMeta, type Host, type McpServer, type Provider } from "../../lib/api";
+import { useState, type FormEvent } from "react";
+import { Button, Card, Check2, Disclosure, Empty, Field, Note, PageHeader, Status, useAction } from "../../components/ui";
+import { api, type ConnectionsMeta, type Host, type McpServer, type MlmSettings, type Provider } from "../../lib/api";
 import { plural } from "../../lib/format";
 import { useStore } from "../../lib/store";
 import { EngineKey, HostForm, McpForm, ProviderForm, testHost, testProvider } from "../forms";
@@ -162,7 +162,8 @@ export function McpRow({ server, onServers }: { server: McpServer; onServers: (s
   const editable = server.source === "ui";
   const missing = server.configured === false;
   if (editing) return <div className="p-4"><McpForm server={server} onSaved={(s) => { setEditing(false); onServers(s); }} onCancel={() => setEditing(false)} /></div>;
-  const given = server.tools.filter((t) => t.exposed), withheld = server.tools.filter((t) => !t.exposed);
+  const given = server.tools.filter((t) => t.exposed), changes = server.tools.filter((t) => t.action);
+  const withheld = server.tools.filter((t) => !t.exposed && !t.action);
   const remove = async () => {
     const yes = await confirm({ title: `Remove ${server.name}`, body: "The agent loses this server's tools.", confirm: "Remove", danger: true });
     if (yes !== null) await action.run(async () => onServers(await api<McpServer[]>(`/api/mcp/${encodeURIComponent(server.name)}`, { method: "DELETE" })));
@@ -189,9 +190,10 @@ export function McpRow({ server, onServers }: { server: McpServer; onServers: (s
       {server.error && server.enabled && <p role="alert" className="text-sm text-danger">{server.error}</p>}
       <Note state={action.state}>{action.text}</Note>
       {server.enabled && (
-        <Disclosure summary={<span className="text-xs">{plural(given.length, "tool")} given to the agent{withheld.length > 0 && `, ${withheld.length} withheld`}</span>}>
+        <Disclosure summary={<span className="text-xs">{plural(given.length, "tool")} given to the agent{changes.length > 0 && `, ${changes.length} for approved plans`}{withheld.length > 0 && `, ${withheld.length} withheld`}</span>}>
           <div className="grid gap-2 text-xs">
             <p className="font-mono leading-5 text-fg2">{given.map((t) => t.name).join("  ") || "none"}</p>
+            {changes.length > 0 && <p className="text-fg2">Only inside an action plan you approve: <span className="font-mono">{changes.map((t) => t.name).join("  ")}</span></p>}
             {withheld.length > 0 && (
               <ul className="grid gap-0.5 text-muted">
                 {withheld.map((t) => <li key={t.name}><span className="font-mono">{t.name}</span> withheld: {t.reason}</li>)}
@@ -220,7 +222,7 @@ export function Mcp() {
           {!adding && <Button variant="primary" onClick={() => setAdding(true)}>Add a connector</Button>}
         </div>
       }>
-        MCP servers the agent reads from before it logs in anywhere. Their tools run without an approval step, so it receives only the read-only ones. Anything else is withheld unless you allow it by name.
+        MCP servers the agent reads from before it logs in anywhere. It calls only the tools that read. A tool that changes something is withheld, unless you allow it by name: then the agent can put it into an action plan, and it runs only after you approve that plan.
       </PageHeader>
       {refresh.state === "bad" && <Note state="bad">{refresh.text}</Note>}
       {adding && (
@@ -233,11 +235,113 @@ export function Mcp() {
         <SectionTitle>Part of every installation</SectionTitle>
         <Rows>{required.map((s) => <McpRow key={s.name} server={s} onServers={update} />)}</Rows>
       </div>
+      <MlmApi />
       <div className="grid gap-3">
         <SectionTitle>Added by you</SectionTitle>
         {others.length ? <Rows>{others.map((s) => <McpRow key={s.name} server={s} onServers={update} />)}</Rows>
           : <Empty title="No other connector">Any server that speaks MCP over HTTP can be added, for example for tickets or a CMDB.</Empty>}
       </div>
     </>
+  );
+}
+
+/* ── Multi-Linux Manager API ─────────────────────────────────────────────── */
+
+/* Multi-Linux Manager's own API, signed in with a user: everything its web UI can do, including channel sync,
+   patching, snapshots and Ansible playbooks. The agent reads through it directly; a change runs only from an
+   action plan you approve. The password is stored encrypted and never shown again. */
+function MlmApi() {
+  const { data, error, setData } = useLoad<MlmSettings>("/api/mlm");
+  const [editing, setEditing] = useState(false);
+  const action = useAction();
+  const confirm = useStore((s) => s.confirm);
+  if (!data) return <Pending error={error} />;
+  const remove = async () => {
+    const yes = await confirm({ title: "Remove the Multi-Linux Manager API", body: "The stored password is deleted. The agent can no longer read through the API or propose action plans for it.", confirm: "Remove", danger: true });
+    if (yes !== null) await action.run(async () => { setData(await api<MlmSettings>("/api/mlm", { method: "DELETE" })); });
+  };
+  const test = () => action.run(async () => {
+    const next = await api<MlmSettings>("/api/mlm/test", { method: "POST" });
+    setData(next);
+    if (!next.status.ok) throw new Error(next.status.error || "No answer");
+    return `Signed in. API version ${next.status.version}`;
+  }, "Signing in");
+  return (
+    <div className="grid gap-3">
+      <SectionTitle>Multi-Linux Manager API</SectionTitle>
+      <Card>
+        {editing || !data.configured ? (
+          editing ? <MlmForm current={data} onSaved={(next) => { setData(next); setEditing(false); }} onCancel={() => setEditing(false)} />
+            : (
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="min-w-0 flex-1 text-sm text-fg2">Sign KernelAgent in to Multi-Linux Manager with a user of its own to sync channels, apply patches, roll back snapshots and run Ansible playbooks, each after your approval.</p>
+                <Button variant="primary" onClick={() => setEditing(true)}>Set it up</Button>
+              </div>
+            )
+        ) : (
+          <div className="grid gap-2">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-center gap-2.5 font-medium">
+                  Multi-Linux Manager
+                  {data.status.ok ? <Status value="connected" label={`Connected · API ${data.status.version}`} /> : data.status.error ? <Status value="unreachable" label="Not signed in" /> : <Status value="pending" label="Not checked" />}
+                </p>
+                <p className="mt-0.5 truncate font-mono text-xs text-muted">{data.user} @ {data.url}{!data.verify && " · certificate not checked"}{data.has_ca && " · private CA"}</p>
+              </div>
+              <div className="flex gap-1.5">
+                <Button size="sm" busy={action.busy} onClick={() => void test()}>Test</Button>
+                <Button size="sm" onClick={() => setEditing(true)}>Edit</Button>
+                <Button size="sm" variant="danger" onClick={() => void remove()}>Remove</Button>
+              </div>
+            </div>
+            {data.status.error && <p role="alert" className="text-sm text-danger">{data.status.error}</p>}
+            <Note state={action.state}>{action.text}</Note>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function MlmForm({ current, onSaved, onCancel }: { current: MlmSettings; onSaved: (next: MlmSettings) => void; onCancel: () => void }) {
+  const [f, setF] = useState({ url: current.url, user: current.user, password: "", verify: current.verify, ca: "" });
+  const action = useAction();
+  const set = (patch: Partial<typeof f>) => setF((old) => ({ ...old, ...patch }));
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void action.run(async () => {
+      const next = await api<MlmSettings>("/api/mlm", { method: "PUT", body: {
+        url: f.url.trim(), user: f.user.trim(), password: f.password ? f.password : null, verify: f.verify, ca_pem: f.ca.trim() ? f.ca : null } });
+      if (!next.status.ok) {
+        setTimeout(() => onSaved(next), 3500);
+        throw new Error(`Saved, but signing in failed: ${next.status.error || "no answer"}`);
+      }
+      setTimeout(() => onSaved(next), 900);
+      return `Signed in. API version ${next.status.version}`;
+    }, "Saving and signing in");
+  };
+  return (
+    <form onSubmit={submit} className="grid gap-4" autoComplete="off">
+      <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
+        <Field label="Address" hint="The https:// address of the Multi-Linux Manager server">
+          <input className="control font-mono" required maxLength={400} value={f.url} placeholder="https://mlm.example.internal" onChange={(e) => set({ url: e.target.value })} />
+        </Field>
+        <Field label="User" hint="A user of its own, with only the roles it needs">
+          <input className="control font-mono" required maxLength={120} value={f.user} placeholder="kernelagent" onChange={(e) => set({ user: e.target.value })} />
+        </Field>
+      </div>
+      <Field label="Password" hint={current.has_password ? "Stored. Leave empty to keep it" : "Stored encrypted; never shown again"}>
+        <input className="control" type="password" autoComplete="new-password" required={!current.has_password} value={f.password} onChange={(e) => set({ password: e.target.value })} />
+      </Field>
+      <Field label="CA certificate (PEM)" hint={current.has_ca ? "Stored. Paste a new one to replace it" : "Only when the server's certificate comes from a private CA"}>
+        <textarea className="control min-h-20 font-mono text-xs" value={f.ca} placeholder="-----BEGIN CERTIFICATE-----" onChange={(e) => set({ ca: e.target.value })} />
+      </Field>
+      <Check2 checked={f.verify} onChange={(verify) => set({ verify })}>Check the server's certificate</Check2>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <Note state={action.state}>{action.text}</Note>
+        <Button onClick={onCancel}>Cancel</Button>
+        <Button variant="primary" type="submit" busy={action.busy}>Save and sign in</Button>
+      </div>
+    </form>
   );
 }

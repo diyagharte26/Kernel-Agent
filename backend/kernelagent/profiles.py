@@ -36,8 +36,8 @@ import yaml
 _FRONT = re.compile(r"\A---\s*\n(.*?)\n---\s*\n(.*)\Z", re.S)
 _NAME = re.compile(r"^[a-z0-9][a-z0-9-]{1,62}$")
 MAX_PROFILE_CHARS = 16_000
-# What a read-only profile may not do: change a machine, or ask to log in to a new one.
-CHANGES = ("propose_remediation", "request_host_access")
+# What a read-only profile may not do: change a machine or what manages it, or ask to log in to a new one.
+CHANGES = ("propose_remediation", "propose_action", "request_host_access")
 
 
 class ProfileError(ValueError):

@@ -184,7 +184,7 @@ command for as long as the command runs.
 
 ```text
 $ kernelagent chat -p oncall-sre
-KernelAgent · 6 hosts · 19 skills · type /help
+KernelAgent · 6 hosts · 20 skills · type /help
 Role On-call SRE
 First responder for alerts and outages - triages fast, finds what is broken, and proposes a safe fix you approve.
   try: An alert fired on web1. What is going on?

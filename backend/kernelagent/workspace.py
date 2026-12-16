@@ -20,8 +20,10 @@ from .kb import KnowledgeBase
 from .learning import RECORDED_EVENTS, IncidentMemory, Learner
 from .limits import RateLimiter
 from .llm import ChainClient, Link, LLMClient, LLMError, build_client
+from .actions import ActionRunner
 from .mcp_client import McpBridge
 from .memory import Memory
+from .mlm import MlmApi
 from .notify import Mailer, Notifier
 from .profiles import ProfileLibrary
 from .remediation import RemediationService, summarize
@@ -55,6 +57,7 @@ class Engine:
     connections: Connections
     memory: Memory
     notifier: Notifier
+    mlm: MlmApi | None = None
     limits: RateLimiter = field(default_factory=RateLimiter)
     scheduler: Scheduler = field(init=False)
     private: bool = PRIVATE
@@ -99,6 +102,7 @@ def build_engine(settings: Settings | None = None, executor: Executor | None = N
     profiles = ProfileLibrary(settings.builtin_profiles_dir, settings.user_profiles_dir)
     incidents = IncidentMemory(db, inventory)
     mcp = McpBridge(inventory.mcp_servers, PRIVATE)
+    mlm = MlmApi(db, box, PRIVATE)
     memory, notifier = Memory(db), Notifier(db, box, mailer)
 
     def models() -> LLMClient:
@@ -125,9 +129,9 @@ def build_engine(settings: Settings | None = None, executor: Executor | None = N
                 + "\n\n# Environment notes already saved\n" + (memory.read().strip() or "(none)"))
 
     llm = llm_factory or models
-    remediation = RemediationService(settings, db, inventory, ssh, on_finished, on_proposed)
+    remediation = RemediationService(settings, db, inventory, ssh, on_finished, on_proposed, ActionRunner(db, mlm, mcp))
     toolbox = Toolbox(settings, db, inventory, ssh, kb, skills, remediation, mcp, incidents, memory,
-                      lambda: connections.missing_mcp(inventory))
+                      lambda: connections.missing_mcp(inventory), mlm)
     agent = Agent(settings, db, inventory, skills, kb, toolbox, llm, incidents, profiles)
 
     async def announce(session_id: str, text: str) -> None:
@@ -140,7 +144,7 @@ def build_engine(settings: Settings | None = None, executor: Executor | None = N
                       enabled=settings.auto_learn)
     agent.learner = learner
     return Engine(settings, db, box, resolve_api_token(settings.data_dir, settings.api_token), kb, mailer, inventory, ssh,
-                  skills, profiles, mcp, remediation, toolbox, agent, incidents, learner, connections, memory, notifier)
+                  skills, profiles, mcp, remediation, toolbox, agent, incidents, learner, connections, memory, notifier, mlm)
 
 
 async def discover(engine: Engine) -> None:

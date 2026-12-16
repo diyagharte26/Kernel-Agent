@@ -13,9 +13,10 @@ without your approval. A role profile gives it a job and limits what it may do. 
 | Connectors | Trento, SUSE Multi-Linux Manager, Prometheus and Loki through MCP, plus any MCP server you add |
 | Hosts | Read-only diagnostics over SSH on machines you connect |
 | Changes | Plans with rollback and verification per step, approved by you, executed host by host |
+| Multi-Linux Manager actions | Through Multi-Linux Manager's own API (address, user, password): channel sync, patches, reboots, snapshots, content lifecycle, Ansible playbooks (test mode first), and MCP tools you allow for changes; each as an action plan you approve, followed until every system reported back |
 | Root cause analysis | A written report with timeline, evidence and remediation, as Markdown and PDF |
-| Runbooks | 19 built-in skills for SAP and Linux; add your own |
-| Documentation | The official SUSE guides, indexed locally and cited by section |
+| Runbooks | 20 built-in skills for SAP and Linux; add your own |
+| Documentation | The official SUSE guides, indexed locally and cited by section; pages it does not hold (support articles, CVE pages, patch announcements, other versions, the Uyuni API reference) read live from an allowlist of SUSE and Uyuni sites |
 | Scheduled tasks | Health reports, compliance checks and analyses on a schedule, in a role, sent by mail or to Microsoft Teams |
 | Memory | Incident records of past work, recalled in later chats; curated notes about your environment and about you |
 | Audit | A hash-chained log of configuration changes, agent runs, commands and decisions |

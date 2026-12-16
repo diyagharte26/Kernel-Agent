@@ -22,7 +22,10 @@ export function toolSummary(name: string, args: Args = {}): { host?: string; tex
   if (name === "kb_search" || name === "incident_search") return { text: s("query") || (name === "incident_search" ? "recent incidents" : "") };
   if (name === "kb_read") return { text: `section ${s("id")}` };
   if (name === "skill_view") return { text: s("name") };
-  if (name === "propose_remediation" || name === "report_save") return { text: s("title") };
+  if (name === "propose_remediation" || name === "propose_action" || name === "report_save") return { text: s("title") };
+  if (name === "mlm_api_find") return { text: s("query") };
+  if (name === "mlm_api_call") return { text: args.params && Object.keys(args.params as Args).length ? `${s("method")} ${JSON.stringify(args.params)}` : s("method") };
+  if (name === "docs_fetch") return { text: s("url") + (args.find ? ` · "${s("find")}"` : "") };
   if (name === "request_host_access") return { text: s("address") || s("name") || "a host" };
   if (name === "remediation_status") return { text: s("id") };
   if (name === "memory_save") return { text: s("note") };
@@ -38,6 +41,10 @@ export function workingLabel(name: string, args: Args = {}): string {
   if (name === "kb_search" || name === "kb_read") return "Reading the SUSE documentation";
   if (name === "skill_view") return `Loading the ${String(args.name ?? "")} runbook`;
   if (name === "propose_remediation") return "Writing a remediation plan";
+  if (name === "propose_action") return "Writing an action plan";
+  if (name === "mlm_api_find") return "Looking up the Multi-Linux Manager API";
+  if (name === "mlm_api_call") return "Asking Multi-Linux Manager";
+  if (name === "docs_fetch") return "Reading a SUSE documentation page";
   if (name === "report_save") return "Writing the report";
   if (name === "request_host_access") return "Asking for access to a host";
   if (name === "incident_search") return "Checking past incidents";
@@ -100,7 +107,7 @@ export function resolveTool(items: Item[], id: string, output: string, meta: Too
   if (at < 0) return items;
   const next = items.slice();
   next[at] = { ...(next[at] as Extract<Item, { kind: "tool" }>), ...resultState(meta), output, ...(meta?.suspicious?.length ? { suspicious: meta.suspicious } : {}) };
-  if (meta?.approval_id && name === "propose_remediation") {
+  if (meta?.approval_id && (name === "propose_remediation" || name === "propose_action")) {
     next.splice(at + 1, 0, { key: `${keyPrefix}-plan`, kind: "plan", approvalId: meta.approval_id, fresh });
   }
   if (meta?.host_request && name === "request_host_access") {

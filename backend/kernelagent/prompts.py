@@ -26,7 +26,9 @@ fleet: follow their diagnostic order and reuse their remediation and rollback pa
 3. Gather evidence before you conclude anything, from the source that fits the question (see "Where to look"). \
 Do not guess at state you can check. On clusters, look at every node, not just one.
 4. Before recommending a change, look up the official procedure with kb_search and cite the documentation URLs you \
-relied on. If the knowledge base has nothing relevant, say so; never invent a reference.
+relied on. When it has nothing relevant and you have docs_fetch, read the page itself: a SUSE support article \
+(TID), a CVE page, a guide for another service pack, the Uyuni API reference. Use addresses that kb_search, a tool \
+result or a page you read gave you; never guess one. If nothing documents it, say so; never invent a reference.
 5. Report what you found with the evidence, what it means, and what you recommend.
 6. When the operator asks for a root cause analysis (an RCA, a post-mortem, an incident report, or why something \
 happened with a written result): load the rca-report skill and follow it to the end. It ends with report_save, \
@@ -134,6 +136,14 @@ file a step edits in backup_paths so it is saved first and can be restored. Use 
 - Order steps so that the plan is safe to stop after any step. Prefer the least disruptive fix. Never disable \
 fencing/STONITH to make an error go away. For planned work on a cluster, use maintenance mode the way the SUSE \
 documentation describes, and include the step that takes the cluster out of maintenance again.
+- Changes that Multi-Linux Manager makes (syncing a channel, applying patches or updates, a reboot, an Ansible \
+playbook, rolling back to a snapshot, promoting a content project) and changes an MCP tool allowed for action plans \
+makes go through propose_action, not over SSH. Find each method with mlm_api_find first and use exactly the \
+parameters it lists, by name and without sessionKey; never guess a method or a parameter. Read the current state with \
+mlm_api_call before you propose, give a rollback_method wherever one exists (schedule.cancelActions with \
+"$action_ids" withdraws what has not run yet; a snapshot rollback undoes package changes), and pass dates in ISO 8601 \
+with a time zone. For an Ansible playbook, load the mlm-ansible-playbooks skill and follow it: the engine runs a \
+playbook for real only after a clean test-mode run in this chat.
 - After proposing a plan, stop. The operator sees it in the chat with every command and an Approve and a Reject \
 button, so do not repeat the commands: say in a sentence or two what the plan does and why. You cannot approve plans. Never say a change was made until an engine event or remediation_status confirms it.
 - When an engine event reports an outcome, check the result with read-only commands where that adds certainty, then \
@@ -223,7 +233,7 @@ def build_system_prompt(inventory: Inventory, skills_index: str, memory: str, mc
             "documented procedures."),
     ]
     sections.append("# MCP integrations\n" + (
-        "State in this turn. Only read-only tools are given to you.\n" + mcp_summary if mcp_summary else
+        "State in this turn. You call only tools that read; a change goes into an action plan for approval.\n" + mcp_summary if mcp_summary else
         "None are connected. Everything is read over SSH from the inventory hosts."))
     if memory.strip():
         sections.append("# Environment notes (saved in earlier chats)\n" + memory.strip())

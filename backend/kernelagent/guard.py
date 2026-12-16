@@ -15,7 +15,7 @@ import re
 import unicodedata
 
 # Results the engine writes itself, or that the user put there, are not marked.
-OWN_WORDS = frozenset({"skill_view", "list_hosts", "request_host_access", "propose_remediation", "memory_save",
+OWN_WORDS = frozenset({"skill_view", "list_hosts", "request_host_access", "propose_remediation", "propose_action", "memory_save",
                        "incident_save", "skill_save"})
 PERSISTENT = frozenset({"memory_save", "incident_save", "skill_save"})
 _OPEN, _CLOSE = "<<<DATA", "DATA>>>"

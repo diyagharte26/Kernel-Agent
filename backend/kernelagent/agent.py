@@ -25,7 +25,7 @@ from .tools import Toolbox, Turn
 
 # Tools that only read. Several of them in one model reply run at the same time; anything else runs in order.
 PARALLEL_SAFE = frozenset({"skill_view", "kb_search", "kb_read", "list_hosts", "ssh_run", "incident_search",
-                           "remediation_status"})
+                           "remediation_status", "mlm_api_find", "mlm_api_call", "docs_fetch"})
 MAX_IDENTICAL_CALLS = 3      # the same tool with the same arguments, within one turn
 REPEAT_NOTE = ("Not run again: you have already made this exact call {n} times in this turn and the result will not "
                "change. Work with what you have, try a different check, or tell the operator what is blocking you.")
@@ -392,6 +392,6 @@ class Agent:
         if len(called) < self.settings.review_min_tool_calls:
             return
         # A proposed plan is reviewed when it reaches an outcome; an explicit save already did the job.
-        if {"propose_remediation", "incident_save", "skill_save"} & set(called):
+        if {"propose_remediation", "propose_action", "incident_save", "skill_save"} & set(called):
             return
         self.learner.schedule(session_id, turn, who)

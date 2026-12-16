@@ -103,11 +103,12 @@ class _GuardedBackend(httpcore.AsyncNetworkBackend):
         await self._inner.sleep(seconds)
 
 
-def client(private: bool = False, **options) -> httpx.AsyncClient:
+def client(private: bool = False, verify=True, **options) -> httpx.AsyncClient:
     """An HTTP client for addresses that came from a person. It follows no redirects and uses no proxy from the
-    environment: either would connect somewhere that was not checked."""
+    environment: either would connect somewhere that was not checked. ``verify`` is passed to the TLS layer: True,
+    False, or an ssl.SSLContext that trusts a private certificate authority."""
     if "transport" not in options:
-        transport = httpx.AsyncHTTPTransport()
+        transport = httpx.AsyncHTTPTransport(verify=verify)
         pool = transport._pool                 # httpx offers no public way to set the backend of its connection pool
         pool._network_backend = _GuardedBackend(pool._network_backend, private)
         options["transport"] = transport

@@ -19,11 +19,16 @@ change.
 | Action | Allowed without you? |
 |---|---|
 | Load a runbook, search the documentation, search past incidents | Yes |
+| Read a page of official documentation from the web (`docs_fetch`) | Yes, only https pages on documentation.suse.com, www.suse.com/support/kb, /security/cve and /support/update, and the Uyuni docs. No other site, no private address, redirects only within that list, at most 20 MB. The page is treated as untrusted data. `KERNELAGENT_DOCS_FETCH=false` turns it off |
 | Query a connector with a read-only tool | Yes |
+| Call a Multi-Linux Manager API method that reads (get, list, lookup, …) | Yes |
 | Run a command on a host that the policy classifies as read-only | Yes |
 | Save a note, an incident record, a report or a learned skill in KernelAgent | Yes |
 | Show a form to connect a host | Yes. You fill it in; the model never sees what is entered |
 | Run any other command on a host | **No.** Only as a step of an approved plan |
+| Call a Multi-Linux Manager API method that changes something, or an MCP tool you allowed for changes | **No.** Only as a step of an approved action plan |
+| Run an Ansible playbook for real | **No.** Only after a test-mode run of the same playbook in the same chat finished without a failed system, and only as an approved plan that shows the playbook |
+| Call a Multi-Linux Manager method about sign-in or credentials | **Never** |
 | Approve, reject or roll back a plan | **No.** Only you |
 
 A role profile can only narrow this list (below). A scheduled run, where nobody is watching, also cannot show a

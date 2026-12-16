@@ -1,8 +1,14 @@
 """Minimal MCP client (Streamable HTTP, JSON-RPC 2.0) for Trento, Prometheus, Loki and similar servers.
 
-MCP tools run without a human approval step, so only read-only tools are exposed to the agent:
-those the server annotates as read-only, those whose name is plainly a query, or those the
-operator lists under ``allow_tools`` in the inventory. Everything else is withheld.
+Tools that read are called by the agent directly: those the server annotates as read-only and those whose name is
+plainly a query. A tool that changes something is never called directly. If the operator lists it under
+``allow_tools``, the agent may put it into an action plan (propose_action), which runs only after a person approves
+it; otherwise it is withheld. A tool that is neither recognisably a query nor a change is withheld unless the
+operator lists it, and is then treated as a query.
+
+The client announces no elicitation capability. Servers that ask their own "Continue?" question through elicitation
+treat such a client as responsible for confirmation, and KernelAgent is: a change tool only ever runs from a plan
+that a person approved.
 """
 from __future__ import annotations
 
@@ -22,9 +28,13 @@ PROTOCOL_VERSION = "2025-03-26"
 FRESH_FOR = 120.0          # seconds a discovery is trusted before a chat turn looks again
 RETRY_DOWN_AFTER = 20.0    # ... and this soon while a server is unreachable, so it is picked up when it returns
 CHECK_BUDGET = 8.0         # seconds a chat turn waits for that look; after it the turn goes on with what is known
-_READ_NAME = re.compile(
-    r"(^|[_\-.])(get|list|read|query|search|describe|show|fetch|find|count|label|labels|series|metadata|"
-    r"health|status|info|targets|alerts|rules|stats|version|index|overview|catalog|last|details)([_\-.]|$)", re.I)
+_READ_WORDS = ("get|list|read|query|search|describe|show|fetch|find|count|label|labels|series|metadata|health|status|"
+               "info|targets|alerts|rules|stats|version|index|overview|catalog|last|details|summarize|summary|check|"
+               "lookup|inspect")
+_READ_NAME = re.compile(rf"(^|[_\-.])({_READ_WORDS})([_\-.]|$)", re.I)
+# The verb a tool's name starts with decides when it is a query: list_systems_needing_update_for_cve lists systems,
+# list_systems_needing_reboot reboots nothing. Split on separators and on camelCase (listSystems).
+_LEADING_READ = re.compile(rf"^({_READ_WORDS})(?:[_\-.]|(?=[A-Z])|$)")
 # A connector whose job is to observe (metrics, logs) answers queries and changes nothing that the agent could use to
 # change a host. Some of these servers mark every tool as state-changing (the Grafana Loki MCP server does), which
 # would leave the agent without logs; on such a connector a tool whose name is a query counts as one.
@@ -36,7 +46,10 @@ def observes(server: McpServer) -> bool:
     return bool(_OBSERVES.search(f"{server.name} {server.description}"))
 _WRITE_NAME = re.compile(
     r"(^|[_\-.])(create|delete|remove|update|set|put|post|patch|apply|execute_operation|start|stop|restart|"
-    r"request|silence|push|write|deregister|cleanup)([_\-.]|$)", re.I)
+    r"request|silence|push|write|deregister|cleanup|schedule|cancel|add|reboot|sync|run|trigger|enable|disable|"
+    r"register|install|upgrade|rollback|assign|unassign|subscribe|unsubscribe|kill|reset|import|clone|promote|build|"
+    r"deploy|migrate|bootstrap|rename|move|send|archive|attach|detach|lock|unlock|approve|revoke|grant|provision)"
+    r"([_\-.]|$)", re.I)
 
 
 class McpError(Exception):
@@ -50,8 +63,10 @@ class McpTool:
     exposed_as: str      # name the model sees
     description: str
     schema: dict
-    exposed: bool
+    exposed: bool        # called by the agent directly: it reads
     reason: str = ""
+    action: bool = False # changes something and the operator allows it: only in an approved action plan
+    destructive: bool = False
 
 
 @dataclass
@@ -134,24 +149,39 @@ class McpBridge:
             raise McpError(str(err.get("message", err)) if isinstance(err, dict) else str(err))
         return reply.get("result") or {}
 
-    def _classify(self, server: McpServer, tool: dict) -> tuple[bool, str]:
+    def _classify(self, server: McpServer, tool: dict) -> tuple[bool, str, bool]:
+        """(called directly, why, offered for approved action plans)."""
         name = tool.get("name", "")
         if any(fnmatch.fnmatch(name, pat) for pat in server.deny_tools):
-            return False, "denied in inventory"
-        if any(fnmatch.fnmatch(name, pat) for pat in server.allow_tools):
-            return True, "allowed in inventory"
-        hints = tool.get("annotations") or {}
+            return False, "denied in inventory", False
+        allowed = any(fnmatch.fnmatch(name, pat) for pat in server.allow_tools)
+        nature, why = self._nature(server, tool)
+        if nature == "read":
+            return True, why, False
+        if nature == "write":
+            if allowed:
+                return False, f"{why}; allowed in inventory, so only through an approved action plan", True
+            return False, f"{why} (add it to allow_tools to let the agent propose it for approval)", False
+        if allowed:
+            return True, "allowed in inventory", False
+        return False, "not recognisably read-only (add it to allow_tools to expose it)", False
+
+    @staticmethod
+    def _nature(server: McpServer, tool: dict) -> tuple[str, str]:
+        name, hints = tool.get("name", ""), tool.get("annotations") or {}
         if hints.get("readOnlyHint") is True:
-            return True, "server marks it read-only"
+            return "read", "server marks it read-only"
         if observes(server) and _READ_NAME.search(name) and not _WRITE_NAME.search(name):
-            return True, "a query on a metrics or logs connector"
+            return "read", "a query on a metrics or logs connector"
         if hints.get("readOnlyHint") is False or hints.get("destructiveHint") is True:
-            return False, "server marks it as state-changing"
+            return "write", "server marks it as state-changing"
+        if _LEADING_READ.match(name.lower()) or _LEADING_READ.match(name):
+            return "read", "name is a query"
         if _WRITE_NAME.search(name):
-            return False, "name suggests a state change"
+            return "write", "name suggests a state change"
         if _READ_NAME.search(name):
-            return True, "name is a query"
-        return False, "not recognisably read-only (add it to allow_tools to expose it)"
+            return "read", "name is a query"
+        return "unknown", ""
 
     async def refresh(self) -> dict[str, McpStatus]:
         """Ask every server for its tools, concurrently. The new view replaces the old one in a single step, so a
@@ -167,13 +197,14 @@ class McpBridge:
                     if not cursor:
                         break
                 for tool in tools:
-                    exposed, reason = self._classify(server, tool)
+                    exposed, reason, action = self._classify(server, tool)
                     alias = re.sub(r"[^A-Za-z0-9_-]", "_", f"mcp_{server.name}_{tool.get('name', '')}")[:64]
                     schema = tool.get("inputSchema") or {"type": "object", "properties": {}}
+                    hints = tool.get("annotations") or {}
                     item = McpTool(server.name, tool.get("name", ""), alias, (tool.get("description") or "")[:1024],
-                                   schema, exposed, reason)
+                                   schema, exposed, reason, action, hints.get("destructiveHint") is True)
                     status.tools.append(item)
-                    if exposed:
+                    if exposed or action:
                         exposed_here[alias] = item
                 status.ok = True
             except McpError as exc:
@@ -208,14 +239,26 @@ class McpBridge:
             pass
 
     def exposed_tools(self) -> list[McpTool]:
-        return list(self._by_exposed.values())
+        """The tools the agent calls directly: the ones that read."""
+        return [tool for tool in self._by_exposed.values() if tool.exposed]
+
+    def action_tools(self) -> list[McpTool]:
+        """The tools that change something and that the operator allows in approved action plans."""
+        return [tool for tool in self._by_exposed.values() if tool.action]
 
     def has(self, exposed_name: str) -> bool:
-        return exposed_name in self._by_exposed
-
-    async def call(self, exposed_name: str, arguments: dict) -> str:
         tool = self._by_exposed.get(exposed_name)
-        if tool is None:
+        return tool is not None and tool.exposed
+
+    def action_tool(self, exposed_name: str) -> McpTool | None:
+        tool = self._by_exposed.get(exposed_name)
+        return tool if tool is not None and tool.action else None
+
+    async def call(self, exposed_name: str, arguments: dict, approved: bool = False) -> str:
+        """Call a tool. A change tool is called only with approved=True, which the action plan executor alone passes
+        after a person approved the plan."""
+        tool = self._by_exposed.get(exposed_name)
+        if tool is None or not (tool.exposed or (approved and tool.action)):
             raise McpError(f"Unknown MCP tool: {exposed_name}")
         server = self.servers.get(tool.server)
         if server is None:

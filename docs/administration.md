@@ -73,17 +73,23 @@ Connectors are MCP servers. **Trento**, **SUSE Multi-Linux Manager** (`mlm`), **
 listed and need only an address. **Add a connector** adds any other server that speaks MCP over Streamable HTTP: a
 name, the URL and, if needed, a bearer token.
 
-**Which tools the agent gets.** KernelAgent lists each server's tools and gives the agent the read-only ones.
+**Which tools the agent gets.** KernelAgent lists each server's tools and gives the agent the ones that read.
 
 | A tool is given to the agent when | Example |
 |---|---|
 | The server marks it read-only | Most list and get tools |
 | It is a query on a metrics or logs connector | A Prometheus or Loki query tool |
-| You named it under "Also allow" (`--allow`) | A tool-name pattern of your choice |
+| Its name is a query (`list_…`, `get_…`, `find_…`, `summarize_…`, `check_…`) and the server does not mark it as a change | `summarize_fleet_updates` |
+| You named it under "Also allow" (`--allow`) and it is not recognisably a change | A tool-name pattern of your choice |
 
-Everything else is shown as **withheld**. "Never allow" withholds a tool that would otherwise be given. Connector
-tools run without approval, so only allow tools that do not change anything. A role profile can take connector
-tools away again for its chats (`deny_tools`).
+A tool that **changes something** (the server marks it so, or its name says `schedule`, `cancel`, `reboot`, `add`,
+`remove`, `sync`, …) is never called by the agent directly. If you name it under "Also allow", the agent can put it
+into an **action plan**, and it runs only after you approve that plan. Otherwise it is shown as **withheld**.
+"Never allow" withholds a tool in any case. A role profile can take connector tools away again for its chats
+(`deny_tools`), and a read-only role cannot propose action plans at all.
+
+Some MCP servers, the Uyuni one among them, ask the client to confirm a change themselves (MCP elicitation).
+KernelAgent does not offer that: the change has already been approved by you in KernelAgent before it is called.
 
 **Descriptions matter.** Give each connector a description: it is what the agent reads to decide which one to
 ask, and how KernelAgent recognises a metrics or logs connector.
@@ -95,6 +101,28 @@ metric families they hold and tells the agent, refreshed every ten minutes. You 
 after 20 seconds. **Reconnect all** connects again and re-reads the tool lists.
 
 Changing a connector's address means entering its secret again, so a stored token is never sent to a new place.
+
+### Multi-Linux Manager API
+
+**Settings → Connectors → Multi-Linux Manager API**: the `https://` address, a user and a password. This is separate
+from the `mlm` MCP connector and reaches everything Multi-Linux Manager's API offers: systems, patches, software
+channels and their sync, content lifecycle projects, snapshots, configuration channels, Ansible control nodes and
+playbooks, scheduled actions. Create a user of its own for KernelAgent with only the roles it needs; a read-only
+user is enough for questions.
+
+- The agent looks methods up in the server's own description of its API (`api.getApiCallList`) and never guesses
+  a method or a parameter.
+- Methods that read (`get…`, `list…`, `lookup…`, `find…`, …) it calls directly. Every other method only goes into an
+  action plan for your approval. Methods about sign-in or credentials are never called.
+- An approved plan runs step by step. When a step schedules actions in Multi-Linux Manager, KernelAgent follows them
+  until every system reported back; a failed system fails the step and, with automatic rollback, the steps that ran
+  are undone (for example `schedule.cancelActions` withdraws what has not run yet).
+- **Ansible**: a playbook runs for real only after the same playbook on the same control node ran in test mode
+  (Ansible check mode) in the same chat without a failed system. Both plans show the playbook's contents and the
+  output per system.
+- The password is stored encrypted and never returned. It is sent only to the address it was entered for: changing
+  the address asks for it again. For a private CA, paste its certificate; turning off certificate checks is possible
+  but not advised.
 
 ## Role profiles
 

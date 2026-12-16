@@ -91,14 +91,18 @@ def test_your_profile_replaces_a_built_in_one_and_removing_it_brings_that_back(e
 async def test_a_read_only_role_cannot_propose_a_change_even_when_the_model_asks(engine):
     profile = engine.profiles.get("rca-investigator")
     sid = engine.db.create_session(profile="rca-investigator")["id"]
+    engine.mlm.save("https://mlm.example.test", "admin", "secret", True, None)     # offers propose_action and the MLM tools
     turn = Turn(ALICE, sid, profile=profile)
     offered = names(engine, turn)
-    assert not set(CHANGES) & offered and {"ssh_run", "report_save"} <= offered
+    assert not set(CHANGES) & offered and {"ssh_run", "report_save", "mlm_api_call"} <= offered
     assert set(CHANGES) <= names(engine, Turn(ALICE, sid))                          # without a role they are there
 
     text, meta = await engine.toolbox.call("propose_remediation", PLAN, turn)
     assert meta == {"error": True, "refused": True}
     assert text.startswith("Refused: propose_remediation is not available in the role RCA Investigator")
+    text, meta = await engine.toolbox.call("propose_action", {"title": "Sync", "summary": "Sync the channel", "steps": [
+        {"title": "sync", "method": "channel.software.syncRepo", "params": {"channelLabel": "sles15"}}]}, turn)
+    assert meta == {"error": True, "refused": True}
     assert engine.db.list_approvals() == []
     refused = engine.db.list_audit()[0]
     assert refused["action"] == "tool.refused" and refused["detail"]["profile"] == "RCA Investigator"

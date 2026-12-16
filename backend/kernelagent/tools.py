@@ -23,10 +23,12 @@ from .kb import KnowledgeBase
 from .learning import IncidentMemory, OUTCOMES, render
 from .llm import ToolSpec
 from .mcp_client import McpBridge, McpError
+from .mlm import MlmApi, MlmError, forbidden as mlm_forbidden, reads as mlm_reads
 from .observe import Catalog, other_machine
 from .memory import Memory, MemoryRefused
 from .policy import classify, redact
 from .profiles import Profile
+from .webdocs import DocsFetcher
 from .remediation import PlanError, RemediationService, summarize
 from .skills import SkillLibrary
 from .ssh import Executor, clip
@@ -60,6 +62,9 @@ BUILTIN_SPECS = [
            "limit": {"type": "integer", "description": "Number of results (default 6, max 20)."}}, ["query"]),
     _spec("kb_read", "Read the full text of one documentation section returned by kb_search.",
           {"id": {"type": "integer", "description": "Section id from kb_search."}}, ["id"]),
+    _spec("docs_fetch", "Read one page of official documentation from the web: documentation.suse.com (every SUSE guide, any version), SUSE support articles (www.suse.com/support/kb/), CVE pages (www.suse.com/security/cve/), patch announcements (www.suse.com/support/update/) and the Uyuni documentation and API reference (www.uyuni-project.org). Other sites are refused. Use it when the indexed documentation (kb_search) does not hold what you need. Give an address from kb_search, a tool result or a page you read; never guess one. Returns the page's text and the documentation links on it.",
+          {"url": {"type": "string", "description": "https address of the page. A #fragment selects that section of a long single-page guide."},
+           "find": {"type": "string", "description": "Optional words to look for: only the passages around them are returned."}}, ["url"]),
     _spec("list_hosts", "List the hosts in the inventory, optionally filtered by tag.",
           {"tag": {"type": "string"}}, []),
     _spec("request_host_access", "Ask the operator to connect a machine that is not in the inventory, for instance one that Trento or Multi-Linux Manager reports, when you need to log in to it. They get a form in the chat; the sign-in details go from that form to the engine and never pass through this conversation. Use it when the operator names a host you cannot find, or when the inventory is empty. Never ask for a password or a key in the chat instead.",
@@ -116,7 +121,41 @@ BUILTIN_SPECS = [
 ]
 
 
-_REQUIRED = {spec.name: tuple(spec.parameters.get("required") or ()) for spec in BUILTIN_SPECS}
+_API_STEP_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "title": {"type": "string", "description": "What this step does, in a few words."},
+        "target": {"type": "string", "enum": ["mlm", "mcp"], "description": "mlm: a Multi-Linux Manager API method (default). mcp: an MCP tool listed as allowed for action plans."},
+        "method": {"type": "string", "description": "For mlm, the method's full name as mlm_api_find shows it, e.g. channel.software.syncRepo. For mcp, the tool name listed under MCP integrations, e.g. mcp_uyuni_schedule_apply_patches."},
+        "params": {"type": "object", "description": "Parameters by their documented names, without sessionKey. Dates in ISO 8601 with a time zone, e.g. 2026-12-16T22:00:00Z."},
+        "rollback_method": {"type": "string", "description": "Method or tool that undoes this step, e.g. schedule.cancelActions or system.provisioning.snapshot.rollbackToSnapshot. Omit only when nothing can undo it."},
+        "rollback_params": {"type": "object", "description": "Its parameters. \"$action_ids\" stands for the ids of the actions this step scheduled, \"$action_id\" for the first one."},
+        "follow": {"type": "boolean", "description": "Wait until the actions this step scheduled finished on every system before the next step (default true)."},
+        "timeout": {"type": "integer", "description": "Seconds to wait for scheduled actions (default 1800)."},
+    },
+    "required": ["title", "method"],
+}
+
+MLM_SPECS = [
+    _spec("mlm_api_find", "Find methods of the SUSE Multi-Linux Manager API: give words (\"sync channel\", \"ansible playbook\", \"snapshot rollback\", \"apply errata\") or a namespace (\"ansible\", \"system.provisioning.snapshot\"). Returns each method with its parameters and return type, and whether it reads or changes. Use it before every mlm_api_call or action-plan step: never guess a method name or its parameters.",
+          {"query": {"type": "string", "description": "Words, or a namespace to list."},
+           "limit": {"type": "integer", "description": "Number of methods (default 25)."}}, ["query"]),
+    _spec("mlm_api_call", "Call a Multi-Linux Manager API method that READS (get, list, lookup, find, search, ...), for instance system.listSystems, ansible.listAnsiblePaths, ansible.discoverPlaybooks, schedule.listFailedSystems, system.provisioning.snapshot.listSnapshots. Methods that change something are refused here; put those in propose_action.",
+          {"method": {"type": "string", "description": "Full method name as mlm_api_find shows it."},
+           "params": {"type": "object", "description": "Parameters by name, without sessionKey."}}, ["method"]),
+    _spec("propose_action", "Submit an action plan for the operator to approve: changes made through the Multi-Linux Manager API (sync a channel, apply patches, reboot, run an Ansible playbook, roll back to a snapshot, promote a content project) or through an MCP tool the operator allowed for changes. They see every call with its parameters and an Approve and a Reject button; nothing runs until they approve. Steps run in order; scheduled actions are followed until every system reported back, and a failure stops the plan and, with auto_rollback, undoes the steps that ran. An Ansible playbook runs for real only after the same playbook ran with testMode true in this chat without a failure.",
+          {"title": {"type": "string"},
+           "summary": {"type": "string", "description": "Why this is needed, the evidence, and what the plan will do. The operator decides based on this."},
+           "risk": {"type": "string", "enum": ["low", "medium", "high"], "description": "Your assessment. The engine raises it if the calls warrant."},
+           "steps": {"type": "array", "items": _API_STEP_SCHEMA},
+           "auto_rollback": {"type": "boolean", "description": "Undo the steps that ran when one fails (default true)."},
+           "doc_refs": {"type": "array", "items": {"type": "string"}, "description": "URLs of the SUSE documentation the plan follows."},
+           "skill": {"type": "string", "description": "Skill the plan is based on, if any."}},
+          ["title", "summary", "steps"]),
+]
+MLM_TOOLS = frozenset(spec.name for spec in MLM_SPECS[:2])
+
+_REQUIRED = {spec.name: tuple(spec.parameters.get("required") or ()) for spec in BUILTIN_SPECS + MLM_SPECS}
 
 
 @dataclass
@@ -211,10 +250,11 @@ def connections_note(text: str, inventory: Inventory) -> str:
 class Toolbox:
     def __init__(self, settings: Settings, db: Database, inventory: Inventory, ssh: Executor, kb: KnowledgeBase,
                  skills: SkillLibrary, remediation: RemediationService, mcp: McpBridge, incidents: IncidentMemory,
-                 memory: Memory, missing_mcp: Callable[[], dict[str, str]] = dict):
+                 memory: Memory, missing_mcp: Callable[[], dict[str, str]] = dict, mlm: MlmApi | None = None):
         self.settings, self.db, self.inventory, self.ssh = settings, db, inventory, ssh
         self.kb, self.skills, self.remediation, self.mcp, self.incidents = kb, skills, remediation, mcp, incidents
-        self.memory, self.missing_mcp = memory, missing_mcp
+        self.memory, self.missing_mcp, self.mlm = memory, missing_mcp, mlm
+        self.docs = DocsFetcher()
         self.catalog = Catalog(mcp)
         self._ledgers: collections.OrderedDict[str, Ledger] = collections.OrderedDict()   # per chat
 
@@ -225,7 +265,14 @@ class Toolbox:
         return not (turn.unattended and name in UNATTENDED)
 
     def specs(self, turn: Turn) -> list[ToolSpec]:
-        specs = [spec for spec in BUILTIN_SPECS if self.permitted(spec.name, turn)]
+        specs = [spec for spec in BUILTIN_SPECS if self.permitted(spec.name, turn)
+                 and (spec.name != "docs_fetch" or self.settings.docs_fetch)]
+        mlm = self.mlm is not None and self.mlm.configured
+        for spec in MLM_SPECS:
+            # propose_action also carries the MCP tools the operator allowed for changes
+            offered = mlm if spec.name in MLM_TOOLS else (mlm or bool(self.mcp.action_tools()))
+            if offered and self.permitted(spec.name, turn):
+                specs.append(spec)
         for tool in self.mcp.exposed_tools():
             if not self.permitted(tool.exposed_as, turn):
                 continue
@@ -235,6 +282,12 @@ class Toolbox:
     async def check_integrations(self) -> None:
         """Before a chat turn: make sure what the agent is told about the MCP servers is current."""
         await self.mcp.ensure_fresh()
+        if self.mlm is not None and self.mlm.configured:
+            try:
+                async with asyncio.timeout(15):
+                    await self.mlm.check()
+            except TimeoutError:
+                pass
         try:                                  # what the metrics and logs connectors hold; a slow one holds up nothing
             async with asyncio.timeout(20):
                 await self.catalog.refresh()
@@ -255,6 +308,22 @@ class Toolbox:
                 count = sum(1 for tool in status.tools if tool.exposed)
                 lines.append(f"- {name}{about}. Connected, {count} read-only tools named mcp_{name}_*" if count else
                              f"- {name}{about}. Connected, but it offers no read-only tools")
+                changes = [tool for tool in status.tools if tool.action]
+                if changes:
+                    lines.append("  Allowed for action plans (propose_action, target mcp; never called directly): " + "; ".join(
+                        f"{tool.exposed_as}({', '.join((tool.schema.get('properties') or {}).keys())})" for tool in changes[:30]))
+        if self.mlm is not None and self.mlm.configured:
+            state = self.mlm.status
+            where = self.mlm.config.url
+            if state.ok:
+                lines.append(f"- Multi-Linux Manager API at {where}, API version {state.version}. Connected: find methods with "
+                             "mlm_api_find, read with mlm_api_call, change through propose_action. It reaches what the "
+                             "Multi-Linux Manager web UI can do: systems, patches, channels and their sync, content lifecycle, "
+                             "snapshots, Ansible control nodes and playbooks, configuration channels, scheduled actions.")
+            else:
+                lines.append(f"- Multi-Linux Manager API at {where}. " + (
+                    f"UNREACHABLE right now ({state.error[:200]}); its calls will fail until it is back" if state.error else
+                    "NOT CHECKED YET"))
         for name, purpose in self.missing_mcp().items():
             lines.append(f"- {name}: {purpose}. NOT SET UP YET: the user adds its address under Settings, Connectors")
         held = self.catalog.summary()
@@ -304,7 +373,7 @@ class Toolbox:
         except TimeoutError:
             return (f"{name} did not finish within {self.settings.tool_timeout}s and was abandoned.",
                     {"error": True, "timed_out": True})
-        except (PlanError, McpError, MemoryRefused, KeyError, ValueError, TypeError) as exc:
+        except (PlanError, McpError, MlmError, MemoryRefused, KeyError, ValueError, TypeError) as exc:
             message = exc.args[0] if isinstance(exc, KeyError) and exc.args else str(exc)
             return f"Error: {message}", {"error": True}
         except Exception as exc:  # noqa: BLE001 - a tool bug must reach the model as text, not kill the turn
@@ -336,6 +405,17 @@ class Toolbox:
         if chunk is None:
             return "No such documentation section.", {"error": True}
         return f"{chunk['doc_title']} :: {chunk['section']}\nSource: {chunk['url']}\n\n{chunk['body']}", {}
+
+    async def _t_docs_fetch(self, args: dict, turn: Turn) -> tuple[str, dict]:
+        if not self.settings.docs_fetch:
+            return "Reading documentation from the web is switched off on this installation.", {"error": True}
+        page = await self.docs.fetch(str(args["url"])[:2000], str(args.get("find") or "")[:200])
+        head = f"{page['title']}\n{page['url']}\n"
+        if page["matched"] is False:
+            head += f"[Nothing on this page matches {args.get('find')!r}; the whole page follows.]\n"
+        links = ("\n\nDocumentation links on this page:\n" + "\n".join(page["links"][:40])) if page["links"] else ""
+        room = max(2000, self.settings.tool_output_chars - len(head) - len(links))
+        return head + "\n" + _clipped(page["text"], room) + links, {"url": page["url"]}
 
     async def _t_list_hosts(self, args: dict, turn: Turn) -> tuple[str, dict]:
         tag = str(args.get("tag") or "")
@@ -370,7 +450,7 @@ class Toolbox:
         ledger = self._ledger(turn)
         if len(ledger.links) < 2000:
             ledger.links.update(_link_key(link) for link in _LINK.findall(output))
-        if name in ("kb_search", "kb_read"):
+        if name in ("kb_search", "kb_read", "docs_fetch"):
             ledger.documentation += 1
         elif name == "skill_view" and meta.get("skill"):
             ledger.skills.add(meta["skill"])
@@ -569,6 +649,51 @@ class Toolbox:
             "Nothing has been executed. The operator now sees the plan in this chat, with every command and an "
             "Approve and a Reject button. Say in a sentence or two what it will do and stop; the engine reports "
             "the outcome in this chat once they decide."
+        )
+        return text, {"approval_id": approval["id"]}
+
+    async def _t_mlm_api_find(self, args: dict, turn: Turn) -> tuple[str, dict]:
+        if self.mlm is None or not self.mlm.configured:
+            return "The Multi-Linux Manager API is not set up.", {"error": True}
+        limit = max(1, min(int(args.get("limit") or 25), 80))
+        found = await self.mlm.find(str(args["query"])[:200], limit)
+        if not found:
+            return (f"No method matches {args['query']!r}. Try other words, or list a namespace (for instance "
+                    "\"system\", \"channel.software\", \"ansible\", \"schedule\", \"contentmanagement\")."), {}
+        return (f"{len(found)} method(s) of the Multi-Linux Manager API. Parameters as listed, by name, without "
+                "sessionKey:\n" + "\n".join(m.line() for m in found)), {}
+
+    async def _t_mlm_api_call(self, args: dict, turn: Turn) -> tuple[str, dict]:
+        if self.mlm is None or not self.mlm.configured:
+            return "The Multi-Linux Manager API is not set up.", {"error": True}
+        method, params = str(args["method"]).strip(), args.get("params") or {}
+        if not isinstance(params, dict):
+            return "params must be a JSON object of parameters by name.", {"error": True}
+        if mlm_forbidden(method):
+            return f"Refused: {method} is about sign-in or credentials and is never called.", {"error": True, "refused": True}
+        if not mlm_reads(method):
+            return (f"Not called: {method} changes something. Put it into propose_action so the operator can approve "
+                    "it."), {"error": True, "refused": True}
+        if await self.mlm.known(method) is False:
+            return f"Multi-Linux Manager has no method {method}. Find the right one with mlm_api_find.", {"error": True}
+        try:
+            result = await self.mlm.call(method, params)
+        except MlmError as exc:
+            return f"Error from Multi-Linux Manager: {exc}", {"error": True}
+        text = redact(json.dumps(result, indent=1, ensure_ascii=False, default=str))
+        return connections_note(text, self.inventory) + _clipped(text, self.settings.tool_output_chars), {}
+
+    async def _t_propose_action(self, args: dict, turn: Turn) -> tuple[str, dict]:
+        approval = await self.remediation.propose_actions(turn.session_id, args, turn.who, sorted(turn.suspicious))
+        plan = approval["plan"]
+        notes = ("Risk factors: " + "; ".join(plan["risk_reasons"]) + ".") if plan.get("risk_reasons") else ""
+        text = (
+            f"Action plan {approval['id']} is PENDING operator approval (risk: {approval['risk']}, system: "
+            f"{', '.join(plan['hosts'])}). {notes}\n"
+            "Nothing has been called. The operator now sees the plan in this chat, with every call and its parameters"
+            + (" and the playbook's contents" if any(s.get("preview") for s in plan["steps"]) else "")
+            + ", and an Approve and a Reject button. Say in a sentence or two what it will do and stop; the engine "
+            "reports the outcome in this chat once they decide."
         )
         return text, {"approval_id": approval["id"]}
 

@@ -13,6 +13,7 @@ from ..connections import AUTH_METHODS, REQUIRED_MCP
 from ..crypto import mask
 from ..db import Conflict
 from ..llm import KINDS, LLMClient, LLMError, build_client, chat_models, make_client
+from ..mlm import MlmError
 from ..workspace import Engine
 from .deps import Caller, caller
 
@@ -355,3 +356,58 @@ async def remove_mcp(name: str, call: Caller = Depends(caller)) -> list[dict]:
     await ws.resync(mcp_changed=True)
     call.audit("mcp.removed", {"server": name})
     return mcp_view(ws)
+
+
+# ── Multi-Linux Manager API ────────────────────────────────────────────────
+
+class MlmIn(BaseModel):
+    url: str = Field(min_length=8, max_length=400)
+    user: str = Field(min_length=1, max_length=120)
+    password: str | None = Field(default=None, max_length=400)    # None keeps the stored one
+    verify: bool = True
+    ca_pem: str | None = Field(default=None, max_length=20000)     # None keeps the stored one, "" removes it
+
+
+def _mlm(call: Caller):
+    if call.ws.mlm is None:
+        raise HTTPException(404, "The Multi-Linux Manager API is not available in this engine")
+    return call.ws.mlm
+
+
+@router.get("/mlm")
+def mlm_settings(call: Caller = Depends(caller)) -> dict:
+    return _mlm(call).public()
+
+
+@router.put("/mlm")
+async def save_mlm(body: MlmIn, call: Caller = Depends(caller)) -> dict:
+    mlm, url = _mlm(call), body.url.strip()
+    if urlsplit(url).scheme != "https":
+        raise HTTPException(422, "Use the https:// address of Multi-Linux Manager: the password is sent to it")
+    await net.check_url(url, call.ws.private)
+    try:
+        mlm.save(url, body.user, body.password, body.verify, body.ca_pem)
+    except MlmError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    await mlm.check(force=True)
+    call.audit("mlm.saved", {"url": mlm.config.url, "user": mlm.config.user, "verify": mlm.config.verify,
+                             "ca": bool(mlm.config.ca_pem), "ok": mlm.status.ok})
+    return mlm.public()
+
+
+@router.delete("/mlm")
+def remove_mlm(call: Caller = Depends(caller)) -> dict:
+    mlm = _mlm(call)
+    mlm.remove()
+    call.audit("mlm.removed", {})
+    return mlm.public()
+
+
+@router.post("/mlm/test")
+async def test_mlm(call: Caller = Depends(caller)) -> dict:
+    mlm = _mlm(call)
+    if not mlm.configured:
+        raise HTTPException(409, "Add the address, user and password of Multi-Linux Manager first")
+    status = await mlm.check(force=True)
+    call.audit("mlm.tested", {"url": mlm.config.url, "ok": status.ok})
+    return mlm.public()

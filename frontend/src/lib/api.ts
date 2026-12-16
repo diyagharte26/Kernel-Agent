@@ -54,16 +54,23 @@ export type ChatEvent =
 export interface CommandResult { exit: number | null; stdout?: string; stderr?: string; error?: string; timed_out?: boolean; label?: string }
 export interface PlanStep {
   title: string; command: string; rollback_command?: string | null; verify_command?: string | null; backup_paths?: string[];
+  // an action plan's step: a call to an API instead of a shell command
+  target?: "mlm" | "mcp"; method?: string; params?: Record<string, unknown>; rollback_method?: string | null;
+  rollback_params?: Record<string, unknown>; preview?: string;
 }
 export interface Plan {
-  title: string; summary: string; hosts: string[]; steps: PlanStep[]; snapshot: string; auto_rollback: boolean;
+  kind?: "api";                       // absent: commands over SSH; "api": calls to Multi-Linux Manager or an MCP tool
+  title: string; summary: string; hosts: string[]; steps: PlanStep[]; snapshot?: string; auto_rollback: boolean;
   precheck_command?: string | null; skill?: string | null; risk_reasons?: string[]; doc_refs?: string[];
 }
+export interface SystemOutcome { id?: number; name?: string; message?: string }
+export interface ActionOutcome { completed: SystemOutcome[]; failed: SystemOutcome[]; in_progress: SystemOutcome[]; finished: boolean }
 export interface HostRun {
   status: string; error?: string; changed?: boolean;
   snapshot?: { pre?: number | null; post?: number | null; error?: string };
   precheck?: CommandResult;
-  steps?: { title: string; status: string; command?: CommandResult; verify?: CommandResult }[];
+  steps?: { title: string; status: string; command?: CommandResult; verify?: CommandResult;
+    action_ids?: number[]; systems?: Record<string, ActionOutcome>; details?: Record<string, string>; note?: string }[];
   rollback?: { trigger: string; ok?: boolean; finished_at?: number; actions?: CommandResult[] };
 }
 export interface Approval {
@@ -84,7 +91,11 @@ export interface ConnectionsMeta {
   auth_methods: Record<string, string>; public_key: string; authorize_command: string; inventory_file: string;
   file_error: string | null;
 }
-export interface McpTool { name: string; exposed: boolean; reason: string }
+export interface McpTool { name: string; exposed: boolean; reason: string; action?: boolean }
+export interface MlmSettings {
+  url: string; user: string; has_password: boolean; verify: boolean; has_ca: boolean; configured: boolean;
+  status: { ok: boolean; error: string; version: string };
+}
 export interface McpServer {
   name: string; url: string; enabled: boolean; has_key: boolean; allow_tools: string[]; deny_tools: string[];
   description: string; timeout: number; source: "ui" | "file"; ok: boolean; error: string; tools: McpTool[];

@@ -450,6 +450,8 @@ export function Chat() {
           }}>
           <div key={current ?? "new"} className={cx("mx-auto flex w-full flex-1 flex-col gap-3 px-6 py-6", width)}>
             {items.length === 0 ? <Start /> : items.map((item, i) => (
+              // A proposal is shown by its plan card; the tool row above it would only repeat the title.
+              item.kind === "tool" && item.state === "done" && items[i + 1]?.kind === "plan" ? null :
               <Row key={item.key} item={item} mid={turns[i].mid} question={turns[i].question} answer={turns[i].answer}
                 last={turns[i].last} tail={i === items.length - 1} busy={streaming} />
             ))}

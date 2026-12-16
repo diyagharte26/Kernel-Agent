@@ -96,6 +96,7 @@ class Settings:
     review_min_tool_calls: int = 5
     # Chat: offer three follow-up questions under each answer (one small extra model call per answer)
     suggestions: bool = True
+    docs_fetch: bool = True          # docs_fetch: read allowlisted SUSE documentation pages from the web
     api_docs: bool = False           # serve /docs and /openapi.json
     rate_limit: int = 300            # requests per minute
     scheduler: bool = True           # run scheduled tasks in this process
@@ -159,6 +160,7 @@ def load_settings() -> Settings:
     s.remote_backup_dir = env.get(PREFIX + "REMOTE_BACKUP_DIR", s.remote_backup_dir)
     s.auto_learn = _flag("AUTO_LEARN", True)
     s.suggestions = _flag("SUGGESTIONS", True)
+    s.docs_fetch = _flag("DOCS_FETCH", True)
     s.api_docs, s.scheduler = _flag("API_DOCS", False), _flag("SCHEDULER", True)
     s.rate_limit = max(30, _int("RATE_LIMIT", s.rate_limit))
     s.schedule_timeout = max(60, _int("SCHEDULE_TIMEOUT", s.schedule_timeout))

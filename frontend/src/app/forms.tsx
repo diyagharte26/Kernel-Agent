@@ -354,7 +354,7 @@ export function McpForm({ server, onSaved, onCancel }: { server?: McpServer; onS
         </Field>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Also allow" hint="Tool name patterns to hand to the agent although they are not marked read-only">
+        <Field label="Also allow" hint="Tool name patterns. A tool that reads is handed to the agent; one that changes something only goes into action plans you approve">
           <input className="control font-mono" value={f.allow} placeholder="Catalog_*" onChange={(e) => set({ allow: e.target.value })} />
         </Field>
         <Field label="Never allow" hint="Tool name patterns to withhold in any case">

@@ -147,6 +147,8 @@ curl -s -H "Authorization: Bearer $TOKEN" -o rca.pdf \
 | `GET /api/mcp`, `POST /api/mcp` | Connectors: list with tools and state; add |
 | `PUT /api/mcp/{name}`, `DELETE /api/mcp/{name}` | Change; remove |
 | `POST /api/mcp/refresh` | Connect again and re-read the tool lists |
+| `GET /api/mlm`, `PUT /api/mlm` | Multi-Linux Manager API: address, user, whether a password and CA are stored, and the sign-in state; save (https only; `password` and `ca_pem` null keep the stored values) and sign in |
+| `DELETE /api/mlm`, `POST /api/mlm/test` | Remove it with its password; sign in again and read the API version |
 
 Secrets are write-only: they are accepted when saving and never returned.
 

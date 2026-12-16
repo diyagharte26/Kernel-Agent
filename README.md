@@ -41,10 +41,14 @@ Your data stays on that host, in one SQLite file. There's no account, no databas
   commands it runs on your hosts. Each command it ran is quoted in the answer.
 - 🛡️ **Changes need your approval.** The agent can't change a server by itself. It proposes a step-by-step plan
   with verification and automatic rollback, and waits for you to click **Approve**.
+- 🧩 **Acts through SUSE Multi-Linux Manager.** Give it Multi-Linux Manager's address, a user and a password, and it
+  can use the whole API: sync channels, apply patches, reboot, roll back snapshots, promote content projects and run
+  **Ansible playbooks**, each as a plan you approve. A playbook always runs in test mode first, and you see its
+  contents before it runs.
 - 🧪 **Hallucination checks.** Every CVE number, link and IP address in an answer is checked against what tools
   actually returned. Anything unsupported is flagged under the answer, and the model has to answer "not checked"
   instead of guessing.
-- 📚 **19 built-in runbooks.** SLES patching, kernel live patching, CVE triage, Pacemaker clusters, HANA system
+- 📚 **20 built-in runbooks.** SLES patching, kernel live patching, CVE triage, Pacemaker clusters, HANA system
   replication, ENSA2, saptune and more. It also learns new runbooks from incidents it resolves.
 - 📄 **RCA reports.** Timeline, quoted evidence, root cause and prevention, downloadable as Markdown or PDF.
 - ⏰ **Scheduled checks.** A morning fleet health report or a nightly capacity forecast, each run under a role
@@ -198,11 +202,14 @@ run under a profile too, for example a nightly `capacity-planner` report.
 ```
 you ── chat (+ role profile) ──▶ agent loop ──▶ tools ─┬─ skill_view            load a runbook
                                     ▲                   ├─ kb_search / kb_read   SUSE docs, indexed locally
+                                    │                   ├─ docs_fetch            SUSE docs, TIDs, CVE pages (allowlist)
                                     │                   ├─ ssh_run               read-only diagnostics
                                     │                   ├─ mcp_*                 Trento, MLM, Prometheus, Loki
-                                    │                   └─ propose_remediation ──▶ plan ──▶ you approve
+                                    │                   ├─ mlm_api_*             Multi-Linux Manager API, reads
+                                    │                   ├─ propose_remediation ──▶ plan ──▶ you approve
+                                    │                   └─ propose_action ─────▶ plan ──▶ you approve
                                     │                                                          │
-                                    └──────────── result in chat ◀── run over SSH, verify, roll back on failure
+                                    └──────── result in chat ◀── run over SSH or the API, verify, roll back on failure
 ```
 
 KernelAgent is one Python process (FastAPI) that runs the agent and serves the UI. It keeps its state in SQLite (WAL

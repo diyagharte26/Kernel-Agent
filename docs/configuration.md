@@ -60,6 +60,7 @@ the `kernelagent` user, so nothing in it ends up owned by root.
 | `KERNELAGENT_TOOL_TIMEOUT` | `1000` | Seconds one tool call may take before it is abandoned |
 | `KERNELAGENT_TOOL_OUTPUT_CHARS` | `12000` | How much of one tool result the model is shown |
 | `KERNELAGENT_SUGGESTIONS` | `true` | Offer three follow-up questions under each answer (one small extra model call) |
+| `KERNELAGENT_DOCS_FETCH` | `true` | Let the agent read pages from documentation.suse.com, SUSE support articles, CVE pages and patch announcements on www.suse.com, and the Uyuni docs (`docs_fetch`). Nothing else is reachable through it. `false` keeps the agent to the local index |
 | `KERNELAGENT_AUTO_LEARN` | `true` | Background review after finished work: completes incidents, may write skills |
 | `KERNELAGENT_REVIEW_MIN_TOOL_CALLS` | `5` | Tool calls a turn needs before it is reviewed |
 
