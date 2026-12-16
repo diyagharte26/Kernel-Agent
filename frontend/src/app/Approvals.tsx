@@ -111,7 +111,6 @@ export function ApprovalCard({ approval, inline = false }: { approval: Approval;
   const { focus, decide, confirm } = useStore();
   const plan = approval.plan;
   const pending = approval.status === "pending";
-  const mayDecide = approval.may_decide !== false;
   const active = isActive(approval);
   const focused = !inline && focus === approval.id;
   const [open, setOpen] = useState(pending || active || focused);
@@ -167,13 +166,10 @@ export function ApprovalCard({ approval, inline = false }: { approval: Approval;
 
       <Disclosure summary="Plan and results" open={open} onToggle={setOpen}><PlanBody approval={approval} /></Disclosure>
 
-      {pending && !mayDecide && (
-        <p className="text-sm text-fg2">{approval.risk === "high" ? "An administrator decides on a plan with high risk." : "An operator or administrator decides on this plan."}</p>
-      )}
-      {pending && mayDecide && approval.risk === "high" && (
+      {pending && approval.risk === "high" && (
         <Check2 checked={ack} onChange={setAck}>I have read the commands and accept that this plan is high risk</Check2>
       )}
-      {pending && mayDecide && (
+      {pending && (
         <div className="flex flex-wrap justify-end gap-2">
           <Button onClick={() => void act("reject")} busy={busy === "reject"}>Reject</Button>
           <Button variant="primary" onClick={() => void act("approve")} busy={busy === "approve"} disabled={approval.risk === "high" && !ack}>
@@ -186,7 +182,7 @@ export function ApprovalCard({ approval, inline = false }: { approval: Approval;
           <Loader2 size={14} className="animate-spin" aria-hidden />{approval.status === "executing" ? "Running" : "Rolling back"}
         </p>
       )}
-      {!pending && !active && mayDecide && canRollBack(approval) && (
+      {!pending && !active && canRollBack(approval) && (
         <div className="flex justify-end"><Button variant="danger" onClick={() => void act("rollback")} busy={busy === "rollback"}>Roll back</Button></div>
       )}
     </motion.article>

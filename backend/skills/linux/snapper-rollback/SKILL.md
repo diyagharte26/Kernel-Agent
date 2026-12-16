@@ -1,10 +1,10 @@
 ---
 name: snapper-rollback
-description: Undo system changes on SLES with snapper and Btrfs snapshots - inspect what a package installation or a SysPilot remediation changed, compare snapshots, restore individual files or a whole change set with undochange, and prepare a full system rollback to an earlier snapshot. Use for "undo that update", "what did this change touch", and recovery after a bad patch.
+description: Undo system changes on SLES with snapper and Btrfs snapshots - inspect what a package installation or a KernelAgent remediation changed, compare snapshots, restore individual files or a whole change set with undochange, and prepare a full system rollback to an earlier snapshot. Use for "undo that update", "what did this change touch", and recovery after a bad patch.
 version: 1.0.0
 license: Apache-2.0
 metadata:
-  syspilot:
+  kernelagent:
     category: linux
     tags: [snapper, btrfs, rollback, undo, snapshots, recovery]
 ---
@@ -19,7 +19,7 @@ There are two different operations; choose deliberately.
   (`/home`, `/var`, `/opt`, `/srv`, databases on other file systems) is not rolled back.
 
 Remediation plans executed by this engine with `snapshot` enabled create a pre/post pair described as
-`syspilot <plan id> pre: <title>` / `syspilot <plan id> post`. The Approvals panel's **Roll back** button runs
+`kernelagent <plan id> pre: <title>` / `kernelagent <plan id> post`. The Approvals panel's **Roll back** button runs
 the undochange for that pair; prefer it over a manual plan, because it also runs the plan's step rollbacks.
 
 ## Diagnose
@@ -27,7 +27,7 @@ the undochange for that pair; prefer it over a manual plan, because it also runs
 ```bash
 snapper list-configs
 snapper list
-snapper list | grep -i syspilot
+snapper list | grep -i kernelagent
 snapper get-config
 btrfs subvolume get-default /
 btrfs filesystem usage /

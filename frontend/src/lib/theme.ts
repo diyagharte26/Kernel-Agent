@@ -1,5 +1,5 @@
 /* Colour themes. A theme names its base colours for a dark and a light variant; hairlines and tints are derived
-   in index.css. The choice is kept in this browser, and with the account of whoever is signed in. */
+   in index.css. The choice is kept in this browser, and with your preferences on the server. */
 
 export const KEYS = [
   "page", "side", "surface", "raised", "hover", "fg", "fg2", "muted",
@@ -15,10 +15,10 @@ const row = (values: string): Colours =>
   Object.fromEntries(values.trim().split(/\s+/).map((value, i) => [KEYS[i], value])) as Colours;
 
 export const PALETTES: Record<string, Palette> = {
-  syspilot: {
-    label: "SysPilot", note: "Ink with the brand blue",
-    dark: row("#0a0f1b #070b14 #0f1525 #161d30 #1c2439 #eef2fa #a9b1c4 #7f88a0 #2563eb #ffffff #7aa8ff #3ccb8e #e3b256 #f0736c #060a13"),
-    light: row("#f6f8fc #eef2f9 #ffffff #f0f3f9 #e5eaf3 #0f172a #46526a #5e6b82 #0a58ca #ffffff #0a58ca #15803d #8a5a00 #c0352b #f1f4fa"),
+  kernelagent: {
+    label: "KernelAgent", note: "Terminal phosphor on graphite",
+    dark: row("#0a0d0b #070a08 #0f1511 #151d18 #1c2620 #e8f5ec #b4c8bb #86998c #22e584 #04140b #4ff0a0 #4ade80 #fbbf24 #f87171 #070a08"),
+    light: row("#f6f9f7 #edf3ef #ffffff #e6efe9 #dbe7df #0b1a12 #2f4237 #56695d #0f7a46 #ffffff #0f7a46 #15803d #9a5b00 #dc2626 #edf3ef"),
   },
   midnight: {
     label: "Midnight", note: "Deep navy, teal and cream",
@@ -98,7 +98,7 @@ export const PALETTES: Record<string, Palette> = {
 };
 
 export const MODES: Mode[] = ["auto", "light", "dark"];
-export const DEFAULT: { palette: string; mode: Mode } = { palette: "syspilot", mode: "dark" };
+export const DEFAULT: { palette: string; mode: Mode } = { palette: "kernelagent", mode: "dark" };
 export interface Choice { palette: string; mode: Mode }
 
 const read = (key: string): string => { try { return localStorage.getItem(key) || ""; } catch { return ""; } };
@@ -110,7 +110,7 @@ export function themeOf(stored: { theme?: string; mode?: string }): Choice {
     mode: MODES.includes(stored.mode as Mode) ? (stored.mode as Mode) : DEFAULT.mode };
 }
 
-export const getTheme = (): Choice => themeOf({ theme: read("syspilot.palette"), mode: read("syspilot.mode") });
+export const getTheme = (): Choice => themeOf({ theme: read("kernelagent.palette"), mode: read("kernelagent.mode") });
 
 export function resolveShade(mode: Mode): Shade {
   if (mode !== "auto") return mode;
@@ -125,12 +125,12 @@ export function applyTheme(choice: Choice = getTheme()): void {
 }
 
 /* Every control that shows the choice listens for this, so that two of them on one page agree. */
-export const THEME_EVENT = "syspilot:theme";
+export const THEME_EVENT = "kernelagent:theme";
 
 /* Store the choice and apply it, cross-fading the page where the browser can. */
 export function setTheme(choice: Choice): void {
-  write("syspilot.palette", choice.palette);
-  write("syspilot.mode", choice.mode);
+  write("kernelagent.palette", choice.palette);
+  write("kernelagent.mode", choice.mode);
   window.dispatchEvent(new Event(THEME_EVENT));
   const root = document.documentElement;
   const start = (document as Document & { startViewTransition?: (fn: () => void) => { finished: Promise<void> } }).startViewTransition;

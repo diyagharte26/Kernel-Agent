@@ -1,0 +1,44 @@
+name: Bug report
+description: Something doesn't work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. kernelagent serve
+        2. Start a chat with the rca-investigator profile
+        3. ...
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `kernelagent --version`
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options: [Linux x86_64, Linux arm64, macOS Apple silicon, macOS Intel, Windows, From source]
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      description: Provider and model, e.g. Anthropic claude-sonnet, Ollama qwen3
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Terminal output of `kernelagent serve`. Remove host names, addresses and secrets first.
+      render: text

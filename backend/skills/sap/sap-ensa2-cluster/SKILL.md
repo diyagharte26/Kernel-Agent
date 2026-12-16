@@ -4,7 +4,7 @@ description: Check and troubleshoot an SAP S/4HANA or NetWeaver central services
 version: 1.0.0
 license: Apache-2.0
 metadata:
-  syspilot:
+  kernelagent:
     category: sap
     tags: [sap, s4hana, netweaver, ascs, ers, ensa2, pacemaker]
 ---

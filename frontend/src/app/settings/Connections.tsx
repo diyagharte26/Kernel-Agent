@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button, Card, Disclosure, Empty, Note, PageHeader, Status, useAction } from "../../components/ui";
 import { api, type ConnectionsMeta, type Host, type McpServer, type Provider } from "../../lib/api";
 import { plural } from "../../lib/format";
-import { useCan, useStore } from "../../lib/store";
+import { useStore } from "../../lib/store";
 import { EngineKey, HostForm, McpForm, ProviderForm, testHost, testProvider } from "../forms";
 import { Pending, Rows, SectionTitle, useLoad } from "./shared";
 
@@ -69,7 +69,7 @@ function HostRow({ host, meta, onChange }: { host: Host; meta: ConnectionsMeta |
   if (editing && meta) return <div className="p-4"><HostForm meta={meta} host={host} onSaved={() => { setEditing(false); onChange(); }} onCancel={() => setEditing(false)} /></div>;
   const name = encodeURIComponent(host.name);
   const remove = async () => {
-    const yes = await confirm({ title: `Remove ${host.name}`, body: "The engine forgets its address and credentials.", confirm: "Remove", danger: true });
+    const yes = await confirm({ title: `Remove ${host.name}`, body: "KernelAgent forgets its address and credentials.", confirm: "Remove", danger: true });
     if (yes !== null) await action.run(async () => { await api(`/api/hosts/${name}`, { method: "DELETE" }); onChange(); });
   };
   const method = (meta?.auth_methods[host.auth] || host.auth.replace(/_/g, " ")).split(/[:(]/)[0].trim();
@@ -92,7 +92,7 @@ function HostRow({ host, meta, onChange }: { host: Host; meta: ConnectionsMeta |
       <Note state={action.state}>{action.text}</Note>
       {meta && <Disclosure summary={<span className="text-xs">Host key</span>}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="max-w-xl text-xs text-muted">The engine remembers a host's key at the first connection and refuses to connect if it changes. After a reinstall, forget the old key and test again</p>
+          <p className="max-w-xl text-xs text-muted">KernelAgent remembers a host's key at the first connection and refuses to connect if it changes. After a reinstall, forget the old key and test again</p>
           <Button size="sm" onClick={() => void action.run(async () => {
             const r = await api<{ forgotten: boolean }>(`/api/hosts/${name}/forget-key`, { method: "POST" });
             return r.forgotten ? "Forgotten. The next connection records the host's current key" : "No key was stored for this host";
@@ -103,19 +103,7 @@ function HostRow({ host, meta, onChange }: { host: Host; meta: ConnectionsMeta |
   );
 }
 
-/* For people who may look at the fleet but not change its connections. */
-function HostList() {
-  const { data, error } = useLoad<Host[]>("/api/hosts");
-  if (!data) return <Pending error={error} />;
-  return (
-    <>
-      <PageHeader title="Hosts">The machines the agent may log in to. An administrator adds and changes them.</PageHeader>
-      {data.length ? <Rows>{data.map((h) => <HostRow key={h.name} host={h} meta={null} onChange={() => {}} />)}</Rows> : <Empty title="No host yet" />}
-    </>
-  );
-}
-
-export const Hosts = () => (useCan("connections") ? <HostEditor /> : <HostList />);
+export const Hosts = () => <HostEditor />;
 
 function HostEditor() {
   const hosts = useLoad<Host[]>("/api/hosts");
@@ -141,7 +129,7 @@ function HostEditor() {
         </Card>
       )}
       <Card>
-        <Disclosure defaultOpen={none} summary={<span className="text-[15px] font-medium text-fg">Give access with the engine's SSH key</span>}>
+        <Disclosure defaultOpen={none} summary={<span className="text-[15px] font-medium text-fg">Give access with KernelAgent's SSH key</span>}>
           <p className="mb-3 text-sm text-fg2">The recommended way: no password or private key leaves your hands.</p>
           <EngineKey meta={meta.data} />
         </Disclosure>
@@ -171,7 +159,7 @@ export function McpRow({ server, onServers }: { server: McpServer; onServers: (s
   const [editing, setEditing] = useState(false);
   const action = useAction();
   const confirm = useStore((s) => s.confirm);
-  const editable = useCan("connections") && server.source === "ui";
+  const editable = server.source === "ui";
   const missing = server.configured === false;
   if (editing) return <div className="p-4"><McpForm server={server} onSaved={(s) => { setEditing(false); onServers(s); }} onCancel={() => setEditing(false)} /></div>;
   const given = server.tools.filter((t) => t.exposed), withheld = server.tools.filter((t) => !t.exposed);
@@ -219,7 +207,6 @@ export function McpRow({ server, onServers }: { server: McpServer; onServers: (s
 export function Mcp() {
   const { data, error, setData } = useLoad<McpServer[]>("/api/mcp");
   const loadStatus = useStore((s) => s.loadStatus);
-  const canEdit = useCan("connections");
   const [adding, setAdding] = useState(false);
   const refresh = useAction();
   const update = (servers: McpServer[]) => { setData(servers); void loadStatus().catch(() => {}); };
@@ -230,10 +217,10 @@ export function Mcp() {
       <PageHeader title="Connectors" actions={
         <div className="flex items-center gap-2">
           <Button busy={refresh.busy} onClick={() => void refresh.run(async () => update(await api<McpServer[]>("/api/mcp/refresh", { method: "POST" })))}>Reconnect all</Button>
-          {canEdit && !adding && <Button variant="primary" onClick={() => setAdding(true)}>Add a connector</Button>}
+          {!adding && <Button variant="primary" onClick={() => setAdding(true)}>Add a connector</Button>}
         </div>
       }>
-        MCP servers the agent reads from before it logs in anywhere. Their tools run without an approval step, so it receives only the read-only ones. Anything else is withheld unless an administrator allows it by name.
+        MCP servers the agent reads from before it logs in anywhere. Their tools run without an approval step, so it receives only the read-only ones. Anything else is withheld unless you allow it by name.
       </PageHeader>
       {refresh.state === "bad" && <Note state="bad">{refresh.text}</Note>}
       {adding && (

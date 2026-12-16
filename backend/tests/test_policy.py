@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from engine.policy import assess_risk, blocked_reason, classify, redact
-from engine.skills import SkillLibrary, concrete, diagnose_commands
+from kernelagent.policy import assess_risk, blocked_reason, classify, redact
+from kernelagent.skills import SkillLibrary, concrete, diagnose_commands
 
 ROOT = Path(__file__).resolve().parent.parent
 

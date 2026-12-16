@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# KernelAgent from a source checkout (the standalone binary is the same program).
+#   ./kernelagent serve          run the server and open the web UI
+#   ./kernelagent                chat in the terminal
+#   ./kernelagent profiles       the roles the agent can take on
+#   ./kernelagent --help         every command
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+[ -x "$here/.venv/bin/python" ] || "$here/run.sh" setup
+export PYTHONPATH="$here/backend${PYTHONPATH:+:$PYTHONPATH}"
+exec "$here/.venv/bin/python" -m kernelagent.cli "$@"

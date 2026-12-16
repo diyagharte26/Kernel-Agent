@@ -4,7 +4,7 @@ description: Identify what SAP software runs on a host before any SAP work - SID
 version: 1.0.0
 license: Apache-2.0
 metadata:
-  syspilot:
+  kernelagent:
     category: sap
     tags: [sap, hana, discovery, inventory]
 ---

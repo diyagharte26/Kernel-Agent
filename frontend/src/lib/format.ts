@@ -8,14 +8,6 @@ export function ago(ts: number): string {
   return new Date(ts * 1000).toLocaleDateString();
 }
 
-/* A browser as people name it, from its user agent string. */
-export function browserName(agent: string): string {
-  const find = (names: [RegExp, string][]) => names.find(([pattern]) => pattern.test(agent))?.[1];
-  const browser = find([[/Edg\//, "Edge"], [/OPR\//, "Opera"], [/Firefox\//, "Firefox"], [/Chrom(e|ium)\//, "Chrome"], [/Safari\//, "Safari"]]);
-  const system = find([[/Android/, "Android"], [/iPhone|iPad/, "iOS"], [/Windows/, "Windows"], [/Mac OS X/, "macOS"], [/Linux/, "Linux"]]);
-  return browser ? `${browser}${system ? ` on ${system}` : ""}` : agent.split(/[ /]/)[0] || "Unknown browser";
-}
-
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 export const listOf = (text: string) => text.split(/[\s,]+/).map((item) => item.trim()).filter(Boolean);
 export const words = (text: string) => text.replace(/_/g, " ");
@@ -94,7 +86,7 @@ export function resultState(meta: ToolMeta | null | undefined): { state: "done" 
   return { state: "failed", label };
 }
 
-const TONES = ["recall", "learned", "compact", "provider"] as const;
+const TONES = ["recall", "learned", "compact", "provider", "grounding"] as const;
 export type EventTone = "engine" | (typeof TONES)[number];
 export const eventTone = (kind?: string): EventTone => TONES.find((tone) => tone === kind) ?? "engine";
 

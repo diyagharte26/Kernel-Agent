@@ -7,11 +7,20 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from engine import notify
-from engine.notify import NotifyError, check_teams_url, to_html
-from engine.scheduler import ScheduleError, next_run, when
+from kernelagent import notify
+from kernelagent.notify import NotifyError, check_teams_url, to_html
+from kernelagent.scheduler import ScheduleError, next_run, when
 
 BASE = {"name": "Nightly RCA", "role": "You are the incident investigator.", "task": "Find out why chronyd drifts", "timezone": "Asia/Kolkata"}
+AUTH = {"Authorization": "Bearer test-token"}
+PROFILE = """---
+name: night-watch
+title: Night Watch
+description: Looks over the fleet at night and reports what it finds.
+read_only: true
+---
+You watch the fleet at night. Report what is wrong and never change anything.
+"""
 PLAN = {"title": "Restart chronyd", "summary": "Clock is off.", "hosts": ["web1"], "steps": [{"title": "Restart", "command": "systemctl restart chronyd"}]}
 
 
@@ -40,41 +49,38 @@ def test_times_that_make_no_sense_are_refused(fields, message):
 
 # ── the API ────────────────────────────────────────────────────────────────
 
-def test_a_task_belongs_to_whoever_set_it_up(client, person):
-    ann, bob, boss = person("ann"), person("bob"), person("boss", "admin")
+def test_tasks_are_saved_changed_and_paused_over_the_api(client):
     soon = time.time() + 3600
-    made = ann("POST", "/api/schedules", {**BASE, "run_at": soon}).json()
-    assert made["next_run"] == soon and made["upcoming"] == [soon] and made["owner_id"] == ann.user["id"]
-    assert bob("GET", "/api/schedules").json()["schedules"] == [] and bob("DELETE", f"/api/schedules/{made['id']}").status_code == 404
-    assert bob("POST", f"/api/schedules/{made['id']}/run").status_code == 404
-    assert len(boss("GET", "/api/schedules").json()["schedules"]) == 1
-    renamed = boss("PUT", f"/api/schedules/{made['id']}", {**BASE, "run_at": soon, "name": "Other name"}).json()
-    assert renamed["owner_id"] == ann.user["id"]
-    changed = boss("PUT", f"/api/schedules/{made['id']}", {**BASE, "run_at": soon, "task": "something else"}).json()
-    assert changed["owner_id"] == boss.user["id"]                        # who changes what is done lends it their own rights
-    paused = boss("PUT", f"/api/schedules/{made['id']}", {**BASE, "cron": "0 6 * * *", "enabled": False}).json()
+    made = client.post("/api/schedules", headers=AUTH, json={**BASE, "run_at": soon}).json()
+    assert made["next_run"] == soon and made["upcoming"] == [soon] and made["profile"] == ""
+    assert len(client.get("/api/schedules", headers=AUTH).json()["schedules"]) == 1
+    renamed = client.put(f"/api/schedules/{made['id']}", headers=AUTH, json={**BASE, "run_at": soon, "name": "Other name"}).json()
+    assert renamed["name"] == "Other name" and renamed["next_run"] == soon
+    paused = client.put(f"/api/schedules/{made['id']}", headers=AUTH, json={**BASE, "cron": "0 6 * * *", "enabled": False}).json()
     assert paused["next_run"] is None and paused["run_at"] is None
-    assert client.post("/api/schedules", headers={"Authorization": "Bearer test-token"}, json={**BASE, "run_at": soon}).status_code == 400
-    assert ann("POST", "/api/schedules", {**BASE, "run_at": soon, "channels": ["nope"]}).status_code == 422
-    assert {t["id"] for t in ann("GET", "/api/schedules").json()["templates"]} >= {"rca", "health"}
+    assert client.post("/api/schedules", headers=AUTH, json={**BASE, "run_at": soon, "channels": ["nope"]}).status_code == 422
+    assert client.post("/api/schedules", headers=AUTH, json={**BASE, "run_at": soon, "profile": "nope"}).status_code == 422
+    assert client.post("/api/schedules", json={**BASE, "run_at": soon}).status_code == 401
+    assert {t["id"] for t in client.get("/api/schedules", headers=AUTH).json()["templates"]} >= {"rca", "health"}
+    assert client.delete(f"/api/schedules/{made['id']}", headers=AUTH).json() == {"deleted": True}
+    assert client.post(f"/api/schedules/{made['id']}/run", headers=AUTH).status_code == 404
 
 
 # ── runs ───────────────────────────────────────────────────────────────────
 
-def schedule(engine, owner, **fields) -> dict:
-    return engine.db.save_schedule(None, {**BASE, "cron": "0 6 * * *", "owner_id": owner, "next_run": time.time() - 5, **fields})
+def schedule(engine, **fields) -> dict:
+    return engine.db.save_schedule(None, {**BASE, "cron": "0 6 * * *", "next_run": time.time() - 5, **fields})
 
 
 async def run_due(engine) -> int:
-    count = engine.platform.scheduler.start_due(time.time())
-    await engine.platform.scheduler.drain()
+    count = engine.scheduler.start_due(time.time())
+    await engine.scheduler.drain()
     return count
 
 
-async def test_a_task_that_is_due_runs_once_in_its_role_and_reports(engine, person, llm, outbox):
-    ann = person("ann")
+async def test_a_task_that_is_due_runs_once_in_its_role_and_reports(engine, llm, outbox):
     channel = engine.db.save_channel(None, {"name": "ops", "kind": "email", "config": {"to": ["ops@example.com"]}})
-    row = schedule(engine, ann.user["id"], channels=[channel["id"]])
+    row = schedule(engine, channels=[channel["id"]])
     llm.script = [[("ssh_run", {"hosts": ["web1"], "command": "chronyc tracking"})], [("propose_remediation", PLAN)], "## Root cause\nA **broken** drop-in <script>"]
     assert await run_due(engine) == 1 and await run_due(engine) == 0               # the next time is set before it starts
     [run] = engine.db.list_runs(row["id"])
@@ -89,65 +95,63 @@ async def test_a_task_that_is_due_runs_once_in_its_role_and_reports(engine, pers
     chat = engine.db.get_session(run["chat_id"])
     assert chat["kind"] == "schedule" and engine.db.get_schedule(row["id"])["next_run"] > time.time()
     [plan] = engine.db.list_approvals()                                             # proposed, and waiting for a person
-    assert plan["status"] == "pending" and "ann" in plan["requested_by"]
+    assert plan["status"] == "pending" and plan["requested_by"] == "you (scheduled)"
 
 
-async def test_a_run_has_the_rights_its_owner_has_now(engine, person, llm):
-    ann = person("ann", "admin")
-    row = schedule(engine, ann.user["id"])
+async def test_a_task_runs_in_its_profile_and_is_refused_when_the_profile_is_gone(engine, llm):
+    engine.profiles.save(PROFILE)
+    row = schedule(engine, profile="night-watch")
+    llm.script = [[("propose_remediation", PLAN)], "All quiet."]
+    await engine.scheduler.run(row, "manual")
+    [run] = engine.db.list_runs(row["id"])
+    assert run["status"] == "done"
+    assert engine.db.get_session(run["chat_id"])["profile"] == "night-watch"
+    assert "# Your role: Night Watch" in llm.requests[0]["system"] and "propose_remediation" not in llm.requests[0]["tools"]
+    assert engine.db.list_approvals() == []                                         # a read-only role proposes nothing
+    seen = len(llm.requests)
+    assert engine.profiles.delete("night-watch")
+    await engine.scheduler.run(row, "manual")
+    latest = engine.db.list_runs(row["id"])[0]
+    assert latest["status"] == "refused" and "night-watch" in latest["error"] and len(llm.requests) == seen
 
-    async def again() -> dict:
-        await engine.platform.scheduler.run(row, "manual")
-        return engine.db.list_runs(row["id"])[0]
 
-    engine.platform.db.update_user(ann.user["id"], role="viewer")
-    assert (await again())["status"] == "refused"
-    engine.platform.db.update_user(ann.user["id"], role="admin", disabled=True)
-    assert (await again())["status"] == "refused"
-    engine.db.delete_user(ann.user["id"])
-    row = engine.db.get_schedule(row["id"])
-    assert row["owner_id"] is None and "no longer has an account" in (await again())["error"]
-    assert llm.requests == []
-
-
-async def test_when_only_findings_are_wanted_a_clean_result_is_kept_quiet(engine, person, llm, outbox):
+async def test_when_only_findings_are_wanted_a_clean_result_is_kept_quiet(engine, llm, outbox):
     channel = engine.db.save_channel(None, {"name": "ops", "kind": "email", "config": {"to": ["ops@example.com"]}})
-    row = schedule(engine, person("ann").user["id"], notify="findings", channels=[channel["id"]])
+    row = schedule(engine, notify="findings", channels=[channel["id"]])
     llm.script = ["[SILENT]", "node2 is down"]
     await run_due(engine)
     [run] = engine.db.list_runs(row["id"])
     assert run["status"] == "nothing" and outbox == [] and engine.db.list_sessions() == []
     assert "[SILENT]" in llm.requests[0]["system"]
-    await engine.platform.scheduler.run(row, "manual")
+    await engine.scheduler.run(row, "manual")
     assert outbox[-1]["text"].startswith("node2 is down")
 
 
-async def test_failures_are_reported_and_late_runs_are_not_made_up_for(engine, person, llm, outbox):
-    ann = person("ann").user["id"]
+async def test_failures_are_reported_and_late_runs_are_not_made_up_for(engine, llm, outbox):
     channel = engine.db.save_channel(None, {"name": "ops", "kind": "email", "config": {"to": ["ops@example.com"]}})
 
     def down(_request):
         raise RuntimeError("boom")
 
     llm.script = [down]
-    row = schedule(engine, ann, channels=[channel["id"]])
+    row = schedule(engine, channels=[channel["id"]])
     await run_due(engine)
     assert engine.db.list_runs(row["id"])[0]["status"] == "failed" and outbox[-1]["subject"] == "Failed: Nightly RCA"
-    missed = schedule(engine, ann, next_run=time.time() - 5 * 3600)
-    once = schedule(engine, ann, cron="", run_at=time.time() - 3600, next_run=time.time() - 3600)
+    missed = schedule(engine, next_run=time.time() - 5 * 3600)
+    once = schedule(engine, cron="", run_at=time.time() - 3600, next_run=time.time() - 3600)
     await run_due(engine)
     assert "Missed" in engine.db.list_runs(missed["id"])[0]["error"]
     assert engine.db.list_runs(once["id"])[0]["status"] == "done" and engine.db.get_schedule(once["id"])["enabled"] is False
     engine.db.add_run(row["id"], "time")
     assert engine.db.add_run(row["id"], "time") is None                             # never twice at the same time
-    assert engine.platform.db.interrupt_runs() == 1 and engine.db.list_runs(row["id"])[0]["status"] == "interrupted"
+    assert engine.db.interrupt_runs() == 1 and engine.db.list_runs(row["id"])[0]["status"] == "interrupted"
 
 
-async def test_a_run_that_takes_too_long_is_stopped(engine, person, ssh, llm):
-    engine.platform.settings.schedule_timeout = 0.2
+async def test_a_run_that_takes_too_long_is_stopped(engine, ssh, llm):
+    engine.settings.schedule_timeout = 0.2
     ssh.delay = 5
     llm.script = [[("ssh_run", {"hosts": ["web1"], "command": "uptime"})]]
-    row = schedule(engine, person("ann").user["id"])
+    row = schedule(engine)
     started = time.monotonic()
     await run_due(engine)
     assert time.monotonic() - started < 3 and engine.db.list_runs(row["id"])[0]["status"] == "failed"
@@ -161,8 +165,10 @@ def test_a_teams_channel_can_only_point_at_teams(url):
         check_teams_url(url)
 
 
-def test_channels_are_kept_without_showing_the_webhook(person, engine):
-    boss = person("boss", "admin")
+def test_channels_are_kept_without_showing_the_webhook(client, engine):
+    def boss(method, path, body=None):
+        return client.request(method, path, headers=AUTH, json=body)
+
     hook = "https://prod-1.westeurope.logic.azure.com/workflows/abc?sig=SECRET"
     made = boss("POST", "/api/channels", {"name": "Teams", "kind": "teams", "webhook": hook}).json()
     assert made["has_webhook"] and "SECRET" not in boss("GET", "/api/channels").text and "SECRET" not in str(engine.db.get_channel(made["id"]))
@@ -170,7 +176,7 @@ def test_channels_are_kept_without_showing_the_webhook(person, engine):
     assert engine.box.decrypt(engine.db.get_channel(made["id"])["secret_enc"]) == hook
     assert boss("POST", "/api/channels", {"name": "Teams", "kind": "email", "to": ["a@example.com"]}).status_code == 409
     assert boss("POST", "/api/channels", {"name": "x", "kind": "email", "to": ["a@example.com\nBcc: b@example.com"]}).status_code == 422
-    row = schedule(engine, boss.user["id"], channels=[made["id"]])
+    row = schedule(engine, channels=[made["id"]])
     boss("DELETE", f"/api/channels/{made['id']}")
     assert engine.db.get_schedule(row["id"])["channels"] == []
 
@@ -201,7 +207,7 @@ async def test_teams_gets_a_card_and_an_error_is_reported(monkeypatch):
 
 
 def test_a_password_for_the_mail_server_is_encrypted_and_stays_with_that_server(engine):
-    mailer, db = engine.platform.mailer, engine.platform.db
+    mailer, db = engine.mailer, engine.db
     mailer.save("mail.example.com", 587, "starttls", "u", "a@example.com", "pa55word")
     assert "pa55word" not in str(db.get_setting("mail"))
     mailer.save("mail.example.com", 465, "tls", "u", "a@example.com", None)

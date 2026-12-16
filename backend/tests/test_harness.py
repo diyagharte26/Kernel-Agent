@@ -4,10 +4,10 @@ from __future__ import annotations
 import asyncio
 import time
 
-from engine.agent import CANCELLED_NOTE, MAX_IDENTICAL_CALLS
-from engine.inventory import McpServer
-from engine.llm import LLMResponse, ToolCall
-from engine.mcp_client import McpBridge
+from kernelagent.agent import CANCELLED_NOTE, MAX_IDENTICAL_CALLS
+from kernelagent.inventory import McpServer
+from kernelagent.llm import LLMResponse, ToolCall
+from kernelagent.mcp_client import McpBridge
 from conftest import OWNER
 
 
@@ -205,8 +205,8 @@ async def test_mcp_discovery_is_concurrent_and_one_bad_server_does_not_hide_the_
 
 async def test_a_refused_login_is_not_repeated_by_the_commands_queued_behind_it(settings, monkeypatch):
     import asyncssh
-    import engine.ssh as ssh_mod
-    from engine.inventory import Host
+    import kernelagent.ssh as ssh_mod
+    from kernelagent.inventory import Host
 
     executor, attempts = ssh_mod.SSHExecutor(settings), []
 
@@ -229,7 +229,7 @@ async def test_a_refused_login_is_not_repeated_by_the_commands_queued_behind_it(
 
 
 def test_an_incomplete_result_says_so_before_anything_else():
-    from engine.tools import _clipped
+    from kernelagent.tools import _clipped
     assert _clipped("short", 100) == "short"
     cut = _clipped("a" * 500 + "health: down" + "b" * 500, 200)
     assert cut.startswith("[Incomplete: 812 of 1012 characters") and "down" not in cut
@@ -237,7 +237,7 @@ def test_an_incomplete_result_says_so_before_anything_else():
 
 def test_a_host_is_found_by_the_name_an_integration_gives_it():
     import pytest
-    from engine.inventory import Host, Inventory
+    from kernelagent.inventory import Host, Inventory
     inv = Inventory()
     for name, address in (("hana-node1", "192.0.2.1"), ("hana-node2", "192.0.2.2")):
         inv.hosts[name] = Host(name=name, address=address, user="root")
@@ -251,8 +251,8 @@ def test_a_host_is_found_by_the_name_an_integration_gives_it():
 
 
 def test_a_list_of_systems_from_an_integration_says_which_are_connected():
-    from engine.inventory import Host, Inventory
-    from engine.tools import connections_note
+    from kernelagent.inventory import Host, Inventory
+    from kernelagent.tools import connections_note
     inv = Inventory()
     inv.hosts["hana-node1"] = Host(name="hana-node1", address="192.0.2.1", user="root")
     mlm = '{"items":[{"system_name":"ha-n1","system_id":"1"},{"system_name":"hana-node1.example.com","system_id":"2"}]}'
@@ -269,9 +269,9 @@ def test_a_list_of_systems_from_an_integration_says_which_are_connected():
 
 
 async def test_a_host_the_engine_cannot_reach_by_name_gets_no_form(engine):
-    from engine.access import Principal
-    from engine.tools import Turn
-    turn = Turn(Principal("default", "ada", "admin", None), "s1")
+    from kernelagent.access import Principal
+    from kernelagent.tools import Turn
+    turn = Turn(Principal("ada"), "s1")
     text, meta = await engine.toolbox.call("request_host_access", {"reason": "r", "address": "no-such-host.invalid"}, turn)
     assert meta.get("error") and "host_request" not in meta and "IP address" in text
     text, meta = await engine.toolbox.call("request_host_access", {"reason": "r", "address": "192.0.2.77", "name": "db1"}, turn)
@@ -287,9 +287,9 @@ async def test_a_host_the_engine_cannot_reach_by_name_gets_no_form(engine):
 
 async def test_the_address_of_a_machine_comes_from_the_systems_manager(engine, monkeypatch):
     """The model gives hana-n2-dev the address of another machine; Multi-Linux Manager's own answer is used."""
-    from engine.access import Principal
-    from engine.tools import Turn
-    turn = Turn(Principal("default", "ada", "admin", None), "s1")
+    from kernelagent.access import Principal
+    from kernelagent.tools import Turn
+    turn = Turn(Principal("ada"), "s1")
 
     async def reported(name):
         return "192.0.2.120" if name == "hana-n2-dev" else ""
@@ -304,9 +304,9 @@ async def test_the_address_of_a_machine_comes_from_the_systems_manager(engine, m
 
 async def test_a_plan_about_one_machine_for_another_is_refused(engine, ssh, monkeypatch):
     """The logs of hana-n2-dev (not connected) show a problem; the model proposes the fix for web1 (connected)."""
-    from engine.access import Principal
-    from engine.tools import Turn
-    turn = Turn(Principal("default", "ada", "admin", None), "s1")
+    from kernelagent.access import Principal
+    from kernelagent.tools import Turn
+    turn = Turn(Principal("ada"), "s1")
 
     async def reported(name):
         return "192.0.2.120" if name == "hana-n2-dev" else ""
@@ -318,7 +318,7 @@ async def test_a_plan_about_one_machine_for_another_is_refused(engine, ssh, monk
     assert "about hana-n2-dev, which is not connected, but it would change web1" in text
     # Worded without it, the plan is still about the machine the operator asked about.
     plan["summary"] = "web1's time-sync daemon stopped."
-    asked = Turn(Principal("default", "ada", "admin", None), "s1", asked="check hana-n2-dev's cluster logs")
+    asked = Turn(Principal("ada"), "s1", asked="check hana-n2-dev's cluster logs")
     text, meta = await engine.toolbox.call("propose_remediation", plan, asked)
     assert meta.get("error") and "about hana-n2-dev" in text
     # A plan about the machine it changes goes through, also when it names an unknown word with a dash.
@@ -328,9 +328,9 @@ async def test_a_plan_about_one_machine_for_another_is_refused(engine, ssh, monk
 
 async def test_a_check_on_another_machine_than_the_one_asked_about_is_not_run(engine, ssh):
     """The operator asks about app-n2-dev, which only the logs know; the model runs its check on web1."""
-    from engine.access import Principal
-    from engine.tools import Turn
-    who = Principal("default", "ada", "admin", None)
+    from kernelagent.access import Principal
+    from kernelagent.tools import Turn
+    who = Principal("ada")
     engine.toolbox.catalog.machines = {"logs": ("host", ["app-n2-dev", "web1"])}
     ssh.on("uptime", stdout="up 3 days")
     text, meta = await engine.toolbox.call("ssh_run", {"hosts": ["web1"], "command": "uptime"},
@@ -350,10 +350,10 @@ async def test_a_check_on_another_machine_than_the_one_asked_about_is_not_run(en
 
 async def test_a_login_is_not_asked_for_before_the_logs_of_the_machine_were_read(engine, monkeypatch):
     """The logs connector holds app-n2-dev's logs. Until this chat has queried them, no form is shown."""
-    from engine.access import Principal
-    from engine.mcp_client import McpTool
-    from engine.tools import Turn
-    who = Principal("default", "ada", "admin", None)
+    from kernelagent.access import Principal
+    from kernelagent.mcp_client import McpTool
+    from kernelagent.tools import Turn
+    who = Principal("ada")
     box = engine.toolbox
     box.catalog.machines = {"weblogs": ("host", ["app-n2-dev", "app-n2"])}
     box.catalog.query_tools = {"weblogs": "mcp_weblogs_query"}
@@ -393,8 +393,8 @@ async def test_a_login_is_not_asked_for_before_the_logs_of_the_machine_were_read
 
 
 async def test_a_meaningless_uptime_query_never_reaches_the_connector(engine, monkeypatch):
-    from engine.access import Principal
-    from engine.tools import Turn
+    from kernelagent.access import Principal
+    from kernelagent.tools import Turn
     box, sent = engine.toolbox, []
     monkeypatch.setattr(box.mcp, "has", lambda name: name == "mcp_metrics_query")
 
@@ -402,7 +402,7 @@ async def test_a_meaningless_uptime_query_never_reaches_the_connector(engine, mo
         sent.append(args["query"])
         return "{}"
     monkeypatch.setattr(box.mcp, "call", call)
-    turn = Turn(Principal("default", "ada", "admin", None), "chat-1", asked="uptime of the hosts?")
+    turn = Turn(Principal("ada"), "chat-1", asked="uptime of the hosts?")
     text, meta = await box.call("mcp_metrics_query", {"query": "rate(node_boot_time_seconds[5m])"}, turn)
     assert meta.get("error") and "time() - node_boot_time_seconds" in text and not sent
     await box.call("mcp_metrics_query", {"query": "time() - node_boot_time_seconds"}, turn)
@@ -410,7 +410,7 @@ async def test_a_meaningless_uptime_query_never_reaches_the_connector(engine, mo
 
 
 def test_a_rejected_plan_is_not_recalled_as_a_finding():
-    from engine.learning import render
+    from kernelagent.learning import render
     incident = {"id": "i1", "created_at": 0, "title": "Install x on app1", "outcome": "rejected", "hosts": ["app1"],
                 "symptom": "errors", "cause": "x missing", "resolution": "", "lesson": "", "approval_id": "a1"}
     assert "The operator REJECTED this plan" in render(incident)

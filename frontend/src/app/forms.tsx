@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { api, type ConnectionsMeta, type Host, type McpServer, type Provider } from "../lib/api";
 import { listOf } from "../lib/format";
+import { canList, endpointOf, listError, modelOptions } from "../lib/models";
 import { Button, Check2, Cmd, CopyButton, Field, Note, cx, useAction } from "../components/ui";
 
 /* The three things an operator connects: a model, a host, an MCP server. The same forms serve the guided
@@ -18,6 +19,71 @@ export async function testProvider(id: string): Promise<string> {
   const test = await api<{ ok: boolean; error?: string; latency_ms?: number; reply?: string }>(`/api/llm/${id}/test`, { method: "POST" });
   if (!test.ok) throw new Error(`Saved, but the test call failed: ${test.error}`);
   return `The model answered in ${test.latency_ms} ms`;
+}
+
+const TYPE_ONE = "\u0000type";
+
+/* The model as a dropdown of what the endpoint offers, asked for as soon as the endpoint and key allow it.
+   An id the list does not hold can still be typed: fine-tunes, deployments and endpoints that list nothing. */
+function ModelPicker({ kind, baseUrl, apiKey, provider, value, onChange }:
+  { kind: string; baseUrl: string; apiKey: string; provider?: Provider; value: string; onChange: (model: string) => void }) {
+  const hasKey = !!apiKey || !!provider?.has_key;
+  const can = canList(kind, baseUrl, hasKey);
+  const endpoint = `${kind} ${endpointOf(kind, baseUrl)}`;
+  const [listing, setListing] = useState<{ endpoint: string; models: string[]; error: string; loading: boolean }>(
+    { endpoint: "", models: [], error: "", loading: false });
+  const [typing, setTyping] = useState(false);
+  const [asked, setAsked] = useState(0);
+
+  useEffect(() => {
+    if (!can) return;
+    const stop = new AbortController();
+    const timer = setTimeout(() => {
+      setListing((old) => ({ ...old, loading: true }));
+      api<{ models: string[]; error?: string }>("/api/llm/models", { signal: stop.signal,
+        body: { kind, base_url: baseUrl.trim(), api_key: apiKey || null, provider_id: provider?.id ?? null } })
+        .then((d) => setListing({ endpoint, models: d.models, loading: false,
+          error: d.error ? listError(d.error) : d.models.length ? "" : "The endpoint lists no models: type the model id instead" }))
+        .catch((e: Error) => { if (!stop.signal.aborted) setListing({ endpoint, models: [], loading: false, error: listError(e.message) }); });
+    }, 700);
+    return () => { clearTimeout(timer); stop.abort(); };
+  }, [can, kind, baseUrl, apiKey, provider?.id, endpoint, asked]);
+
+  const mine = can && listing.endpoint === endpoint;
+  const listed = mine ? listing.models : [];
+  const loading = can && listing.loading;
+  const options = modelOptions(listed, kind, value);
+  const asInput = typing || (!options.length && !loading);
+  const tools = kind === "anthropic" ? "" : ". It must support tool calling";
+  const status = loading ? "Loading the models this endpoint offers…"
+    : mine && listing.error ? listing.error
+    : listed.length ? `${listed.length} models offered by this endpoint${tools}`
+    : !can && !hasKey && endpointOf(kind, baseUrl) ? `Enter the API key to load the models it can use${tools}`
+    : `The model id as the endpoint names it${tools}`;
+  const link = "text-fg2 underline underline-offset-2 hover:text-fg";
+  const hint = (
+    <>
+      {status}
+      {asInput && options.length > 0 && <> · <button type="button" className={link} onClick={() => setTyping(false)}>Choose from the list</button></>}
+      {!asInput && can && !loading && <> · <button type="button" className={link} onClick={() => setAsked((n) => n + 1)}>Refresh</button></>}
+    </>
+  );
+
+  return (
+    <Field label="Model" hint={hint}>
+      {asInput ? (
+        <input className="control font-mono" required autoFocus={typing} value={value} placeholder={loading ? "Loading…" : "model-id"}
+          onChange={(e) => { setTyping(true); onChange(e.target.value); }} />
+      ) : (
+        <select className="control font-mono" required value={value}
+          onChange={(e) => (e.target.value === TYPE_ONE ? setTyping(true) : onChange(e.target.value))}>
+          <option value="" disabled>{loading ? "Loading models…" : "Choose a model"}</option>
+          {options.map((m) => <option key={m} value={m}>{m}</option>)}
+          <option value={TYPE_ONE}>Type another model id…</option>
+        </select>
+      )}
+    </Field>
+  );
 }
 
 export function ProviderForm({ kinds, provider, onSaved, onCancel }:
@@ -68,15 +134,14 @@ export function ProviderForm({ kinds, provider, onSaved, onCancel }:
         </div>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="API key" hint={provider?.has_key ? `Stored (${provider.api_key_hint}). Leave empty to keep it` : "Stored encrypted on the engine host. Leave empty if the endpoint needs none"}>
+        <Field label="API key" hint={provider?.has_key ? `Stored (${provider.api_key_hint}). Leave empty to keep it` : "Stored encrypted on this machine. Leave empty if the endpoint needs none"}>
           <input className="control" type="password" autoComplete="new-password" value={f.api_key} onChange={(e) => set({ api_key: e.target.value })} />
         </Field>
-        <Field label="Model" hint={anthropic ? "The model id, for example claude-opus-5-5" : "The model id as the endpoint names it. It must support tool calling"}>
-          <input className="control font-mono" required value={f.model} onChange={(e) => set({ model: e.target.value })} />
-        </Field>
+        <ModelPicker key={preset} kind={f.kind} baseUrl={f.base_url} apiKey={f.api_key} provider={provider} value={f.model}
+          onChange={(model) => set({ model })} />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Base URL" hint="Must be reachable from the engine host">
+        <Field label="Base URL" hint="Must be reachable from this machine">
           <input className="control font-mono" type="url" required={!anthropic} value={f.base_url} placeholder={anthropic ? "https://api.anthropic.com" : "https://…/v1"} onChange={(e) => set({ base_url: e.target.value })} />
         </Field>
         <Field label="Name" hint="How this provider is listed">
@@ -120,9 +185,9 @@ export function EngineKey({ meta }: { meta: ConnectionsMeta }) {
   return (
     <div className="grid gap-3">
       <ol className="grid list-decimal gap-1 pl-5 text-sm text-fg2">
-        <li>Log in to the host as the user the engine should use</li>
-        <li>Run this command there. It adds the engine's public key to that user's authorized_keys</li>
-        <li>Add the host below with the sign-in method "Engine key"</li>
+        <li>Log in to the host as the user KernelAgent should use</li>
+        <li>Run this command there. It adds KernelAgent's public key to that user's authorized_keys</li>
+        <li>Add the host below with the sign-in method "KernelAgent key"</li>
       </ol>
       <Cmd className="max-h-28 overflow-auto">{meta.authorize_command}</Cmd>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -143,8 +208,8 @@ export async function testHost(name: string): Promise<string> {
 }
 
 const AUTH_HINT: Record<string, string> = {
-  engine_key: "Uses the engine's own key. Authorise it on the host first with the command above",
-  agent: "Uses the SSH agent or the default keys of the user the engine runs as",
+  engine_key: "Uses KernelAgent's own key. Authorise it on the host first with the command above",
+  agent: "Uses the SSH agent or the default keys of the user KernelAgent runs as",
 };
 
 /* `draft` fills in a new host, for example with what the agent asked for. */
@@ -207,19 +272,19 @@ export function HostForm({ meta, host, draft, onSaved, onCancel }:
         </Field>
       </div>
       {f.auth === "password" && (
-        <Field label="Password" hint="Stored encrypted on the engine host. Never shown again, never sent to the model">
+        <Field label="Password" hint="Stored encrypted on this machine. Never shown again, never sent to the model">
           <input className="control" type="password" autoComplete="new-password" value={f.password} placeholder={kept ? "Stored. Leave empty to keep it" : ""} onChange={(e) => set({ password: e.target.value })} />
         </Field>
       )}
       {f.auth === "private_key" && (
-        <Field label="Private key" hint="An unencrypted OpenSSH or PEM key. Stored encrypted on the engine host, never shown again">
+        <Field label="Private key" hint="An unencrypted OpenSSH or PEM key. Stored encrypted on this machine, never shown again">
           <textarea className="control min-h-28 font-mono text-[12px] whitespace-pre" spellCheck={false} value={f.private_key}
             placeholder={kept ? "Stored. Leave empty to keep it" : "-----BEGIN OPENSSH PRIVATE KEY-----"} onChange={(e) => set({ private_key: e.target.value })} />
         </Field>
       )}
       {f.auth === "key_file" && (
-        <Field label="Key file" hint="A path on the engine host, readable by the user the engine runs as">
-          <input className="control font-mono" maxLength={400} value={f.key_file} placeholder="/home/syspilot/.ssh/id_ed25519" onChange={(e) => set({ key_file: e.target.value })} />
+        <Field label="Key file" hint="A path on this machine, readable by the user KernelAgent runs as">
+          <input className="control font-mono" maxLength={400} value={f.key_file} placeholder="/home/you/.ssh/id_ed25519" onChange={(e) => set({ key_file: e.target.value })} />
         </Field>
       )}
       {AUTH_HINT[f.auth] && <p className="text-sm text-muted">{AUTH_HINT[f.auth]}</p>}
@@ -276,7 +341,7 @@ export function McpForm({ server, onSaved, onCancel }: { server?: McpServer; onS
         <Field label="Name" hint={!server ? "Letters, digits, underscore" : server.required ? "Part of every installation" : "A server cannot be renamed"}>
           <input className="control font-mono" required maxLength={24} disabled={!!server} value={f.name} placeholder="servicenow" onChange={(e) => set({ name: e.target.value })} />
         </Field>
-        <Field label="URL" hint="The server's Streamable HTTP endpoint, reachable from the engine host">
+        <Field label="URL" hint="The server's Streamable HTTP endpoint, reachable from this machine">
           <input className="control font-mono" required maxLength={400} value={f.url} placeholder="https://mcp.example.internal/mcp" onChange={(e) => set({ url: e.target.value })} />
         </Field>
       </div>

@@ -4,8 +4,8 @@ from __future__ import annotations
 import pytest
 from conftest import ALICE, OWNER, FakeLLM
 
-from engine import context
-from engine.llm import ChainClient, Link, LLMError, LLMResponse
+from kernelagent import context
+from kernelagent.llm import ChainClient, Link, LLMError, LLMResponse
 
 
 def exchange(i: int, size: int = 12000) -> list[dict]:
@@ -158,19 +158,20 @@ def test_the_chain_is_the_default_provider_and_the_ones_marked_as_fallback(engin
     assert [p["name"] for p in engine.db.provider_chain()] == ["b", "c"]
 
 
-async def test_the_review_after_a_turn_saves_nothing_the_person_may_not_save(settings, ssh):
-    from engine.access import Principal
-    from engine.app import build_engine
+async def test_the_review_after_a_turn_only_learns_and_skips_suspicious_turns(settings, ssh):
+    from kernelagent.app import build_engine
     settings.auto_learn = True
-    client = FakeLLM([[("skill_save", {"content": "---\nname: x\n---\n"}), ("memory_save", {"operations": [{"op": "add", "text": "SID is HA1"}]})], "done"])
+    client = FakeLLM([[("ssh_run", {"hosts": ["web1"], "command": "uptime"}),
+                       ("memory_save", {"operations": [{"op": "add", "text": "SID is HA1"}]})], "done"])
     engine = build_engine(settings, executor=ssh, llm_factory=lambda: client)
-    engine.learner.schedule(None, [{"role": "user", "content": "x"}], Principal("default", "otto", "operator"))
+    engine.learner.schedule(None, [{"role": "user", "content": "x"}], OWNER)
     await engine.learner.drain()
-    assert "skill_save" not in client.requests[0]["tools"] and "SID is HA1" in engine.memory.read()
+    assert set(client.requests[0]["tools"]) <= {"incident_save", "skill_save", "memory_save"}
+    assert "SID is HA1" in engine.memory.read() and ssh.calls == []      # only the learning tools ran
     engine.learner.schedule(None, [{"role": "tool", "name": "ssh_run", "content": "x", "meta": {"suspicious": ["y"]}}], ALICE)
     await engine.learner.drain()
     assert len(client.requests) == 2                                 # a turn with suspicious output is not learned from
-    engine.platform.close()
+    engine.close()
 
 
 def test_replies_keep_their_form():

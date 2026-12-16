@@ -5,8 +5,8 @@ import asyncssh
 import pytest
 from fastapi.testclient import TestClient
 
-from engine.app import build_engine, create_app
-from engine.config import Settings
+from kernelagent.app import build_engine, create_app
+from kernelagent.config import Settings
 from conftest import OWNER
 
 AUTH = {"Authorization": "Bearer test-token"}
@@ -23,8 +23,8 @@ async def collect(agent, session_id, text):
     return [event async for event in agent.run_turn(session_id, text, OWNER) if event["type"] != "start"]
 
 
-def test_a_fresh_install_knows_no_hosts_until_the_operator_adds_one(tmp_path, ssh, llm, database_url):
-    settings = Settings(database_url=database_url, data_dir=tmp_path / "data", inventory_path=tmp_path / "absent.yaml", builtin_skills_dir=ROOT / "skills",
+def test_a_fresh_install_knows_no_hosts_until_the_operator_adds_one(tmp_path, ssh, llm):
+    settings = Settings(data_dir=tmp_path / "data", inventory_path=tmp_path / "absent.yaml", allowed_hosts=("testserver",), builtin_skills_dir=ROOT / "skills",
                         api_token="test-token", auto_learn=False)
     engine = build_engine(settings, executor=ssh, llm_factory=lambda: llm)
     assert engine.inventory.hosts == {} and engine.inventory.mcp_servers == {}
@@ -34,7 +34,7 @@ def test_a_fresh_install_knows_no_hosts_until_the_operator_adds_one(tmp_path, ss
         added = c.post("/api/hosts", headers=AUTH, json={"name": "db1", "address": "db1.example.net", "tags": ["SAP", "prod"]})
         assert added.status_code == 200 and added.json()["auth"] == "engine_key" and added.json()["tags"] == ["prod", "sap"]
     assert "db1 | db1.example.net" in engine.agent.system_prompt()
-    engine.platform.close()
+    engine.close()
 
 
 async def test_host_added_in_the_ui_is_usable_and_its_password_never_comes_back(client, engine, ssh, llm):
@@ -82,7 +82,7 @@ def test_editing_keeps_the_secret_unless_a_new_one_is_given(client, engine):
 
 def test_engine_key_is_generated_once_and_kept_private(client, engine):
     first = client.get("/api/connections", headers=AUTH).json()
-    assert first["public_key"].startswith("ssh-ed25519 ") and first["public_key"].endswith("syspilot-engine")
+    assert first["public_key"].startswith("ssh-ed25519 ") and first["public_key"].endswith("kernelagent")
     assert first["public_key"] in first["authorize_command"] and "authorized_keys" in first["authorize_command"]
     assert client.get("/api/connections", headers=AUTH).json()["public_key"] == first["public_key"]
     stored = engine.db.get_secret("ssh_key")
@@ -140,9 +140,9 @@ def test_mcp_servers_are_added_in_the_ui_and_their_key_never_comes_back(client, 
     assert client.delete("/api/mcp/metrics", headers=AUTH).status_code == 404
 
 
-def test_the_data_directory_is_private_to_the_engine_user(tmp_path, ssh, llm, database_url):
-    settings = Settings(database_url=database_url, data_dir=tmp_path / "data", inventory_path=tmp_path / "absent.yaml", builtin_skills_dir=ROOT / "skills",
+def test_the_data_directory_is_private_to_the_engine_user(tmp_path, ssh, llm):
+    settings = Settings(data_dir=tmp_path / "data", inventory_path=tmp_path / "absent.yaml", allowed_hosts=("testserver",), builtin_skills_dir=ROOT / "skills",
                         api_token="test-token", auto_learn=False)
     (tmp_path / "data").mkdir(mode=0o775)
-    build_engine(settings, executor=ssh, llm_factory=lambda: llm)
+    build_engine(settings, executor=ssh, llm_factory=lambda: llm).close()
     assert (tmp_path / "data").stat().st_mode & 0o777 == 0o700

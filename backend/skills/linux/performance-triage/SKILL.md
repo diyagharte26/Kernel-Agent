@@ -4,7 +4,7 @@ description: Find the cause of a slow or overloaded Linux host - high load avera
 version: 1.0.0
 license: Apache-2.0
 metadata:
-  syspilot:
+  kernelagent:
     category: linux
     tags: [performance, cpu, memory, io, load, oom]
 ---
@@ -57,7 +57,7 @@ Most findings end in a recommendation, not a command. Where a change is right:
 |---|---|---|---|
 | Runaway service | `systemctl restart {unit}` | - | `systemctl is-active --quiet {unit}` |
 | Runaway process without a unit, owner agrees | `kill -TERM {pid}` | - (cannot be undone; say so) | `! ps -p {pid}` |
-| Kernel parameter change | write `/etc/sysctl.d/90-syspilot.conf` (in `backup_paths`) `&& sysctl --system` | `sysctl -w {key}={old_value}` | `[ "$(sysctl -n {key})" = "{new_value}" ]` |
+| Kernel parameter change | write `/etc/sysctl.d/90-kernelagent.conf` (in `backup_paths`) `&& sysctl --system` | `sysctl -w {key}={old_value}` | `[ "$(sysctl -n {key})" = "{new_value}" ]` |
 | SAP host tuning | see `saptune-tuning` | `saptune ... revert` | `saptune note verify` |
 
 - For sysctl changes always record the current value first (from the Diagnose output) and put it in the

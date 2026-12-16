@@ -1,0 +1,151 @@
+# Builds KernelAgent for Linux (binary archive and RPM), macOS and Windows, and attaches it all to a GitHub release.
+# Run it by pushing a version tag:   git tag v0.1.0 && git push origin v0.1.0
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  # Linux: built on SUSE Linux Enterprise 15 SP5 (glibc 2.31), so the binary also runs on SP5 and SAP systems that
+  # stay on it, and packaged as an RPM with a systemd service. See packaging/linux/build.sh.
+  linux:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04,     target: linux-x86_64 }
+          - { os: ubuntu-24.04-arm, target: linux-arm64 }
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build the web UI
+        working-directory: frontend
+        run: npm ci && npm run build
+
+      - name: Build the binary, the archive and the RPM on SLES 15 SP5
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src -e VERSION="${{ github.ref_name }}" \
+            registry.suse.com/bci/bci-base:15.5 packaging/linux/build.sh
+
+      - name: Install the RPM on SLES 15 SP5 and SP6
+        run: |
+          for image in bci-base:15.5 bci-base:15.6; do
+            docker run --rm -v "$PWD/release:/release:ro" "registry.suse.com/bci/$image" sh -euc '
+              zypper -n --quiet install --allow-unsigned-rpm /release/*.rpm
+              kernelagent --version
+              test "$(stat -c %U:%a /var/lib/kernelagent)" = kernelagent:700
+              test -f /usr/lib/systemd/system/kernelagent.service'
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: release/*
+
+  # macOS and Windows: the standalone binary.
+  build:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15-intel,   target: macos-x86_64 }
+          - { os: macos-14,         target: macos-arm64 }
+          - { os: windows-latest,   target: windows-x86_64 }
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build the web UI
+        working-directory: frontend
+        run: npm ci && npm run build
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r backend/requirements.txt pyinstaller
+
+      - name: Build the binary
+        run: pyinstaller packaging/kernelagent.spec --noconfirm
+
+      - name: Smoke test
+        shell: bash
+        env:
+          KERNELAGENT_HOME: ${{ runner.temp }}/kernelagent-home
+        run: |
+          ./dist/kernelagent --version
+          ./dist/kernelagent profiles list
+
+      - name: Package (macOS)
+        if: runner.os != 'Windows'
+        run: |
+          name=kernelagent-${{ github.ref_name }}-${{ matrix.target }}
+          mkdir "$name" && cp dist/kernelagent README.md LICENSE "$name"/
+          tar -czf "$name.tar.gz" "$name"
+          shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256"
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $name = "kernelagent-${{ github.ref_name }}-${{ matrix.target }}"
+          New-Item -ItemType Directory $name | Out-Null
+          Copy-Item dist/kernelagent.exe, README.md, LICENSE $name
+          Compress-Archive -Path $name -DestinationPath "$name.zip"
+          (Get-FileHash "$name.zip" -Algorithm SHA256).Hash.ToLower() + "  $name.zip" | Out-File -Encoding ascii "$name.zip.sha256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: |
+            kernelagent-*.tar.gz*
+            kernelagent-*.zip*
+
+  release:
+    needs: [linux, build]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write          # to sign the provenance below
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      # Signed build provenance: anyone can check that a binary was built here from this tag, with
+      #   gh attestation verify kernelagent-<version>-<platform>.tar.gz --repo <owner>/KernelAgent
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            artifacts/kernelagent-*.tar.gz
+            artifacts/kernelagent-*.zip
+            artifacts/kernelagent-*.rpm
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: true

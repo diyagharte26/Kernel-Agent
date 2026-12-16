@@ -11,9 +11,9 @@ import pytest
 from fastapi.testclient import TestClient
 from rich.console import Console
 
-from engine import cli
-from engine.app import create_app
-from engine.skills import diagnose_commands, parse_skill, template
+from kernelagent import cli
+from kernelagent.app import create_app
+from kernelagent.skills import diagnose_commands, parse_skill, template
 
 AUTH = {"Authorization": "Bearer test-token"}
 PLAN = {"title": "Restart chronyd", "summary": "Clock is off.", "hosts": ["web1"],
@@ -30,9 +30,9 @@ def client(engine):
 @pytest.fixture
 def run(client, monkeypatch):
     """Run one CLI command line; returns (exit code, what was printed)."""
-    api = cli.Api("http://testserver", "test-token", "tester")
+    api = cli.Api("http://testserver", "test-token")
     api.http = client
-    client.headers.update({**AUTH, "X-Operator": "tester"})
+    client.headers.update({**AUTH})
 
     def invoke(*argv: str) -> tuple[int, str]:
         buffer = io.StringIO()
@@ -116,7 +116,7 @@ def test_one_shot_chat_prints_commands_and_leaves_the_plan_waiting(run, llm, ssh
     code, text = run("chat", "-m", "check the clock on web1")
     assert code == 0
     assert "ssh_run web1 $ chronyc tracking done" in text and "ssh_run web1 $ rm -rf / refused" in text
-    assert "The plan is waiting." in text and "waits for approval: ./syspilot approvals approve" in text
+    assert "The plan is waiting." in text and "waits for approval: kernelagent approvals approve" in text
     assert ssh.commands("web1") == ["chronyc tracking"]                                # nothing changed, nothing refused ran
 
     plan = engine.db.list_approvals("pending")[0]
@@ -133,7 +133,7 @@ def test_approve_runs_the_plan_and_rollback_undoes_it(run, llm, ssh, engine, cli
     code, text = run("approvals", "approve", plan_id, "--yes")
     assert code == 0 and f"Plan {plan_id} is applied" in text
     assert ssh.commands("web1") == ["systemctl restart chronyd", "systemctl is-active chronyd"]
-    assert engine.db.get_approval(plan_id)["decided_by"] == "tester (engine token)"
+    assert engine.db.get_approval(plan_id)["decided_by"] == "you"
 
     code, text = run("approvals", "rollback", plan_id, "--yes")
     assert code == 0 and "rolled back" in text and ssh.commands("web1")[-1] == "systemctl stop chronyd"

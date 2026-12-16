@@ -4,7 +4,7 @@ description: Use Trento to assess SAP landscape compliance - list the clusters, 
 version: 1.0.0
 license: Apache-2.0
 metadata:
-  syspilot:
+  kernelagent:
     category: sap
     tags: [sap, trento, compliance, checks, best-practices]
 ---

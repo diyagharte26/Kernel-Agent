@@ -1,15 +1,15 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { BookOpen, CalendarClock, ClipboardCheck, History, Info, LogOut, PanelLeftClose, PanelLeftOpen, Pencil, Plug, Plus, Search, Settings as SettingsIcon, Trash2, TriangleAlert, X, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarClock, ClipboardCheck, History, Info, PanelLeftClose, PanelLeftOpen, Pencil, Plug, Plus, Search, Settings as SettingsIcon, Trash2, TriangleAlert, UserRound, Drama, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Ambient } from "../components/Ambient";
 import { IconButton, Logo, RenameInput, Tip, cx, fade } from "../components/ui";
 import { ago, groupChats, plural } from "../lib/format";
-import { useCan, useStore } from "../lib/store";
+import { useStore, type SettingsTab } from "../lib/store";
 import { Approvals } from "./Approvals";
 import { Chat } from "./Chat";
 import { Schedules } from "./Schedules";
+import { ProfileIcon } from "./roles";
 import { Settings } from "./settings";
-import { ROLES } from "./settings/Members";
 
 function NavRow({ icon: Icon, active, onClick, children, meta }: { icon: LucideIcon; active?: boolean; onClick: () => void; children: ReactNode; meta?: ReactNode }) {
   return (
@@ -23,18 +23,17 @@ function NavRow({ icon: Icon, active, onClick, children, meta }: { icon: LucideI
   );
 }
 
+/* Settings pages with their own entry in the sidebar: "Settings" is not highlighted for them. */
+const SHORTCUTS: SettingsTab[] = ["mcp", "skills", "incidents", "profiles"];
+
 function Sidebar() {
-  const { sessions, current, page, status, approvals, operator, user, organisation, streaming, forget, newChat, openSession, deleteSession, renameSession, open, go, set, confirm, toast, toggleSide } = useStore();
+  const { sessions, current, page, status, approvals, me, profiles, streaming, newChat, openSession, deleteSession, renameSession, open, go, set, confirm, toast, toggleSide } = useStore();
   const [query, setQuery] = useState("");
   const [renaming, setRenaming] = useState<string | null>(null);
   const waiting = approvals.filter((a) => a.status === "pending").length;
   const tab = page.name === "settings" ? page.tab : null;
   const connectors = Object.values(status?.mcp || {}).filter((s) => s.ok).length;
-  const canChat = useCan("chat"), canSchedule = useCan("schedules");
-  const signOut = async () => {
-    const yes = await confirm({ title: "Sign out", body: "Work that is running on the engine goes on.", confirm: "Sign out" });
-    if (yes !== null) forget();
-  };
+  const roleOf = (name: string) => profiles.find((p) => p.name === name);
 
   const remove = async (id: string, title: string) => {
     const yes = await confirm({ title: "Delete this chat", body: `"${title}" and its messages are removed. Plans and incident records stay.`, confirm: "Delete", danger: true });
@@ -55,12 +54,12 @@ function Sidebar() {
         <Logo size={26} />
         <IconButton label="Collapse the sidebar" className="max-lg:hidden" onClick={toggleSide}><PanelLeftClose size={17} strokeWidth={1.5} aria-hidden /></IconButton>
       </div>
-      {canChat && <div className="px-3">
-        <button type="button" onClick={newChat} disabled={streaming}
+      <div className="px-3">
+        <button type="button" onClick={() => newChat()} disabled={streaming}
           className="pane flex h-9 w-full items-center gap-2 rounded-xl border border-line-strong bg-surface px-3 text-sm font-medium transition-[background-color,border-color,transform] duration-200 ease-out hover:border-accent-text/60 hover:bg-raised active:scale-[0.98] disabled:opacity-50">
           <Plus size={16} strokeWidth={1.5} aria-hidden />New chat
         </button>
-      </div>}
+      </div>
 
       {sessions.length > 5 && (
         <div className="mt-3 px-3">
@@ -83,6 +82,7 @@ function Sidebar() {
             <ul className="flex flex-col gap-px">
               {group.chats.map((session) => {
                 const active = page.name === "chat" && session.id === current;
+                const role = session.profile ? roleOf(session.profile) : undefined;
                 if (renaming === session.id) {
                   return (
                     <li key={session.id}>
@@ -92,17 +92,22 @@ function Sidebar() {
                 }
                 return (
                   <li key={session.id} className="group relative">
-                    <Tip text={`${session.title} · ${ago(session.updated_at)}`}>
+                    <Tip text={`${session.title} · ${ago(session.updated_at)}${session.profile ? ` · as ${role?.title ?? session.profile}` : ""}`}>
                     <button type="button" onClick={() => void openSession(session.id).catch((err) => toast((err as Error).message, true))}
-                      onDoubleClick={() => { if (canChat) setRenaming(session.id); }}
+                      onDoubleClick={() => setRenaming(session.id)}
                       aria-current={active ? "page" : undefined}
                       className={cx("flex h-8 w-full items-center gap-2 rounded-md pr-2.5 pl-2.5 text-left text-sm transition-colors duration-150 ease-out",
-                        canChat && "group-focus-within:pr-14 group-hover:pr-14", active ? cx("bg-hover text-fg", canChat && "[@media(hover:none)]:pr-14") : "text-fg2 hover:bg-hover hover:text-fg")}>
+                        "group-focus-within:pr-14 group-hover:pr-14", active ? "bg-hover text-fg [@media(hover:none)]:pr-14" : "text-fg2 hover:bg-hover hover:text-fg")}>
                       {session.kind === "schedule" && <CalendarClock size={13} strokeWidth={1.5} className="shrink-0 text-muted" aria-label="Scheduled task" />}
+                      {session.profile && (
+                        <span className="grid size-[18px] shrink-0 place-items-center rounded-md bg-accent/12 text-accent-text" role="img" aria-label={`As ${role?.title ?? session.profile}`}>
+                          <ProfileIcon icon={role?.icon} size={11} />
+                        </span>
+                      )}
                       <span className="min-w-0 flex-1 truncate">{session.title}</span>
                     </button>
                     </Tip>
-                    {canChat && <span className={cx("absolute top-1 right-1 flex opacity-0 transition-opacity duration-150 ease-out group-focus-within:opacity-100 group-hover:opacity-100",
+                    <span className={cx("absolute top-1 right-1 flex opacity-0 transition-opacity duration-150 ease-out group-focus-within:opacity-100 group-hover:opacity-100",
                       active && "[@media(hover:none)]:opacity-100")}>
                       <button type="button" aria-label={`Rename chat ${session.title}`} title="Rename" onClick={() => setRenaming(session.id)} className={cx(rowAct, "hover:text-fg")}>
                         <Pencil size={13} aria-hidden />
@@ -110,7 +115,7 @@ function Sidebar() {
                       <button type="button" aria-label={`Delete chat ${session.title}`} title="Delete" onClick={() => void remove(session.id, session.title)} className={cx(rowAct, "hover:text-danger")}>
                         <Trash2 size={13} aria-hidden />
                       </button>
-                    </span>}
+                    </span>
                   </li>
                 );
               })}
@@ -122,22 +127,24 @@ function Sidebar() {
       <nav aria-label="Workspace" className="grid gap-px border-t border-line px-3 py-3">
         <NavRow icon={ClipboardCheck} onClick={() => set({ panelOpen: true, page: { name: "chat" }, navOpen: false })}
           meta={waiting > 0 && <span className="font-mono text-xs text-warn tabular-nums">{waiting}</span>}>Approvals</NavRow>
-        {canSchedule && <NavRow icon={CalendarClock} active={page.name === "schedules"} onClick={() => open({ name: "schedules" })}>Scheduled tasks</NavRow>}
+        <NavRow icon={CalendarClock} active={page.name === "schedules"} onClick={() => open({ name: "schedules" })}>Scheduled tasks</NavRow>
+        <NavRow icon={Drama} active={tab === "profiles"} onClick={() => open({ name: "settings", tab: "profiles" })}
+          meta={status && <span className="font-mono text-xs text-muted tabular-nums">{status.profiles ?? profiles.length}</span>}>Role profiles</NavRow>
         <NavRow icon={Plug} active={tab === "mcp"} onClick={() => open({ name: "settings", tab: "mcp" })}
           meta={status && <span className={cx("font-mono text-xs tabular-nums", status.mcp_missing.length ? "text-warn" : "text-muted")} title={status.mcp_missing.length ? `No address yet: ${status.mcp_missing.join(", ")}` : undefined}>{connectors}/{Object.keys(status.mcp).length + status.mcp_missing.length}</span>}>Connectors</NavRow>
         <NavRow icon={BookOpen} active={tab === "skills"} onClick={() => open({ name: "settings", tab: "skills" })}
           meta={status && <span className="font-mono text-xs text-muted tabular-nums">{status.skills}</span>}>Skills</NavRow>
         <NavRow icon={History} active={tab === "incidents"} onClick={() => open({ name: "settings", tab: "incidents" })}
           meta={status && status.incidents > 0 && <span className="font-mono text-xs text-muted tabular-nums">{status.incidents}</span>}>Incident memory</NavRow>
-        <NavRow icon={SettingsIcon} active={tab !== null && tab !== "skills" && tab !== "incidents" && tab !== "mcp"} onClick={() => open({ name: "settings", tab: "appearance" })}>Settings</NavRow>
-        <NavRow icon={Info} onClick={() => go("welcome")}>About SysPilot</NavRow>
+        <NavRow icon={SettingsIcon} active={tab !== null && !SHORTCUTS.includes(tab)} onClick={() => open({ name: "settings", tab: "appearance" })}>Settings</NavRow>
+        <NavRow icon={Info} onClick={() => go("about")}>About KernelAgent</NavRow>
       </nav>
 
       <div className="flex items-center gap-2 border-t border-line py-3 pr-3 pl-5 text-xs text-muted">
         {status ? (
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm text-fg2" title={user ? user.email : undefined}>{user ? user.name || user.email : operator || "Engine token"}</p>
-            <p className="truncate">{user ? `${ROLES[user.role].label}${organisation ? `, ${organisation}` : ""}` : "Signed in with the engine token"}</p>
+            <p className="truncate text-sm text-fg2">{me?.name || "KernelAgent"}</p>
+            <p className="truncate">Local, on this machine</p>
             <p className="mt-1.5 flex min-w-0 items-center gap-1.5">
               {status.hosts > 0 ? <span className="shrink-0">{plural(status.hosts, "host")}</span> : (
                 <button type="button" onClick={() => open({ name: "settings", tab: "hosts" })} title="Add a host"
@@ -146,15 +153,15 @@ function Sidebar() {
                 </button>
               )}
               <span aria-hidden>·</span>
-              <span className="min-w-0 truncate" title={`SysPilot v${status.version}`}>
+              <span className="min-w-0 truncate" title={`KernelAgent v${status.version}`}>
                 {status.llm ? <span className="font-mono">{status.llm.model}</span> : <span className="text-warn">no model</span>}
                 {/* The badge takes the room; the version would be cut mid-way. */}
                 {status.hosts > 0 && ` · v${status.version}`}
               </span>
             </p>
           </div>
-        ) : <p className="flex-1">Connecting to the engine</p>}
-        <IconButton label="Sign out" onClick={() => void signOut()}><LogOut size={15} strokeWidth={1.5} aria-hidden /></IconButton>
+        ) : <p className="flex-1">Connecting to KernelAgent</p>}
+        <IconButton label="You and appearance" onClick={() => open({ name: "settings", tab: "appearance" })}><UserRound size={15} strokeWidth={1.5} aria-hidden /></IconButton>
       </div>
     </>
   );
@@ -162,37 +169,32 @@ function Sidebar() {
 
 /* The sidebar collapsed on a wide screen: the same places, as icons. */
 function Rail() {
-  const { page, status, approvals, streaming, newChat, open, go, set, toggleSide, forget, confirm } = useStore();
+  const { page, status, approvals, streaming, newChat, open, go, set, toggleSide } = useStore();
   const waiting = approvals.filter((a) => a.status === "pending").length;
   const tab = page.name === "settings" ? page.tab : null;
-  const canChat = useCan("chat"), canSchedule = useCan("schedules");
   const item = (active: boolean) => cx("relative", active && "bg-hover text-fg");
-  const signOut = async () => {
-    const yes = await confirm({ title: "Sign out", body: "Work that is running on the engine goes on.", confirm: "Sign out" });
-    if (yes !== null) forget();
-  };
   return (
     <div className="flex h-full flex-col items-center gap-1 py-3">
       <IconButton label="Expand the sidebar" onClick={toggleSide}><PanelLeftOpen size={17} strokeWidth={1.5} aria-hidden /></IconButton>
-      {canChat && <IconButton label="New chat" disabled={streaming} onClick={newChat} className="mt-2 border border-line-strong bg-surface disabled:opacity-50">
+      <IconButton label="New chat" disabled={streaming} onClick={() => newChat()} className="mt-2 border border-line-strong bg-surface disabled:opacity-50">
         <Plus size={16} strokeWidth={1.5} aria-hidden />
-      </IconButton>}
+      </IconButton>
       <nav aria-label="Workspace" className="mt-auto flex flex-col items-center gap-1">
         <IconButton label={waiting ? `Approvals, ${waiting} waiting` : "Approvals"} className="relative" onClick={() => set({ panelOpen: true, page: { name: "chat" } })}>
           <ClipboardCheck size={16} strokeWidth={1.5} aria-hidden />
           {waiting > 0 && <span className="absolute top-1 right-1 size-2 rounded-full bg-warn" aria-hidden />}
         </IconButton>
-        {canSchedule && <IconButton label="Scheduled tasks" className={item(page.name === "schedules")} onClick={() => open({ name: "schedules" })}><CalendarClock size={16} strokeWidth={1.5} aria-hidden /></IconButton>}
+        <IconButton label="Scheduled tasks" className={item(page.name === "schedules")} onClick={() => open({ name: "schedules" })}><CalendarClock size={16} strokeWidth={1.5} aria-hidden /></IconButton>
+        <IconButton label="Role profiles" className={item(tab === "profiles")} onClick={() => open({ name: "settings", tab: "profiles" })}><Drama size={16} strokeWidth={1.5} aria-hidden /></IconButton>
         <IconButton label="Connectors" className={item(tab === "mcp")} onClick={() => open({ name: "settings", tab: "mcp" })}>
           <Plug size={16} strokeWidth={1.5} aria-hidden />
           {status && status.mcp_missing.length > 0 && <span className="absolute top-1 right-1 size-2 rounded-full bg-warn" aria-hidden />}
         </IconButton>
         <IconButton label="Skills" className={item(tab === "skills")} onClick={() => open({ name: "settings", tab: "skills" })}><BookOpen size={16} strokeWidth={1.5} aria-hidden /></IconButton>
         <IconButton label="Incident memory" className={item(tab === "incidents")} onClick={() => open({ name: "settings", tab: "incidents" })}><History size={16} strokeWidth={1.5} aria-hidden /></IconButton>
-        <IconButton label="Settings" className={item(tab !== null && tab !== "skills" && tab !== "incidents" && tab !== "mcp")} onClick={() => open({ name: "settings", tab: "appearance" })}><SettingsIcon size={16} strokeWidth={1.5} aria-hidden /></IconButton>
-        <IconButton label="About SysPilot" onClick={() => go("welcome")}><Info size={16} strokeWidth={1.5} aria-hidden /></IconButton>
+        <IconButton label="Settings" className={item(tab !== null && !SHORTCUTS.includes(tab))} onClick={() => open({ name: "settings", tab: "appearance" })}><SettingsIcon size={16} strokeWidth={1.5} aria-hidden /></IconButton>
         <span className="my-1 h-px w-6 bg-line" aria-hidden />
-        <IconButton label="Sign out" onClick={() => void signOut()}><LogOut size={15} strokeWidth={1.5} aria-hidden /></IconButton>
+        <IconButton label="About KernelAgent" onClick={() => go("about")}><Info size={16} strokeWidth={1.5} aria-hidden /></IconButton>
       </nav>
     </div>
   );

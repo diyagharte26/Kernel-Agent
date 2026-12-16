@@ -3,8 +3,8 @@ import { Shell } from "./app/Shell";
 import { AskDialog, Logo, Toasts } from "./components/ui";
 import { useStore } from "./lib/store";
 import { applyTheme } from "./lib/theme";
-import { Login } from "./pages/Login";
 import { Setup } from "./pages/Setup";
+import { Token } from "./pages/Token";
 import { Welcome } from "./pages/Welcome";
 
 export function App() {
@@ -13,9 +13,12 @@ export function App() {
   useEffect(() => {
     applyTheme();
     void boot();
-    const onHash = () => {                       // a mailed link opened in a tab that already runs the app
-      const { followHash, signedIn, link, enter } = useStore.getState();
-      if (followHash() && signedIn && !useStore.getState().link && !link) enter();
+    /* The link of `kernelagent open`, or one from a notification, opened in a tab that already runs the app. */
+    const onHash = () => {
+      const { followHash, connected } = useStore.getState();
+      if (!followHash()) return;
+      if (connected) useStore.getState().enter();
+      else void useStore.getState().boot();
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
@@ -24,8 +27,8 @@ export function App() {
   return (
     <>
       {screen === "loading" && <div className="grid h-dvh place-items-center"><Logo size={36} withName={false} /></div>}
-      {screen === "welcome" && <Welcome />}
-      {screen === "signin" && <Login />}
+      {screen === "about" && <Welcome />}
+      {screen === "token" && <Token />}
       {screen === "setup" && <Setup />}
       {screen === "app" && <Shell />}
       <AskDialog />

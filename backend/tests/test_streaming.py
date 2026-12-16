@@ -7,12 +7,12 @@ import json
 import httpx
 import pytest
 
-import engine.llm.anthropic as anthropic_mod
-import engine.llm.base as base
-import engine.llm.openai_compat as openai_mod
-from engine.llm import LLMError, LLMResponse, ToolSpec
-from engine.llm.anthropic import AnthropicClient
-from engine.llm.openai_compat import OpenAICompatClient
+import kernelagent.llm.anthropic as anthropic_mod
+import kernelagent.llm.base as base
+import kernelagent.llm.openai_compat as openai_mod
+from kernelagent.llm import LLMError, LLMResponse, ToolSpec
+from kernelagent.llm.anthropic import AnthropicClient
+from kernelagent.llm.openai_compat import OpenAICompatClient
 from conftest import OWNER
 
 TOOLS = [ToolSpec("ssh_run", "run", {"type": "object", "properties": {}})]
@@ -192,7 +192,7 @@ class StreamingLLM:
 
 
 async def test_the_agent_passes_text_on_as_it_is_written(engine):
-    from engine.llm import ToolCall
+    from kernelagent.llm import ToolCall
     llm = StreamingLLM([LLMResponse(text="", tool_calls=[ToolCall("c1", "list_hosts", {})]), "All three hosts are up"])
     engine.agent.llm_factory = lambda: llm
     sid = engine.db.create_session()["id"]
@@ -226,7 +226,7 @@ async def test_an_answer_that_is_cut_short_is_kept_as_far_as_it_got(engine):
 async def test_an_operator_message_carries_the_time_it_was_sent_and_never_changes_afterwards(engine, llm, monkeypatch):
     """The model needs the time of day to ask a metrics system for "the last hour". The time is stored with the
     message, so an earlier message reads the same in every later request (which is what providers cache on)."""
-    from engine import agent as agent_module, context
+    from kernelagent import agent as agent_module, context
     llm.script = ["one", "two"]
     sid = engine.db.create_session()["id"]
     monkeypatch.setattr(agent_module, "clock", lambda: "2026-12-12 10:45 UTC; 16:15 IST engine local time")

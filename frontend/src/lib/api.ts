@@ -10,8 +10,10 @@ export interface Status {
   mcp_missing: string[];            // required connectors that have no address yet
   pending_approvals: number;
   incidents: number;
+  profiles: number;
 }
-export interface Session { id: string; title: string; created_at: number; updated_at: number; kind?: "chat" | "schedule"; user_id?: string | null }
+/* `profile` is the role profile the agent plays in this chat; "" for none. */
+export interface Session { id: string; title: string; created_at: number; updated_at: number; kind?: "chat" | "schedule"; profile: string }
 export interface ToolCall { id: string; name: string; arguments: Record<string, unknown> }
 /* What the agent asked for when it needs a machine that is not connected. Model output: show it, never trust it. */
 export interface HostRequest { address: string; name: string; user: string; reason: string }
@@ -67,7 +69,6 @@ export interface HostRun {
 export interface Approval {
   id: string; session_id: string | null; title: string; risk: "low" | "medium" | "high"; status: string;
   plan: Plan; created_at: number; decided_by?: string | null; requested_by?: string | null; note?: string | null;
-  may_decide?: boolean;             // the engine checks this again when a decision is sent
   result?: { hosts?: Record<string, HostRun>; error?: string } | null;
 }
 export interface Provider {
@@ -103,38 +104,34 @@ export interface KbStatus {
   sources: { key: string; product: string; url: string; title: string; chunks: number; status: string; fetched_at: number | null }[];
 }
 export interface KbHit { url: string; doc_title: string; section: string; snippet: string }
-/* ── people ──────────────────────────────────────────────────────────────── */
+/* ── you, and this installation ─────────────────────────────────────────── */
 
-export type Role = "viewer" | "operator" | "admin" | "owner";
-export interface Member {
-  id: string; email: string; name: string; role: Role; platform_admin: boolean; verified: boolean; disabled: boolean;
-  has_password: boolean; google: boolean; created_at: number; last_login: number | null; manageable?: boolean;
-}
 export interface Preferences { theme?: string; mode?: string; timezone?: string }
-/* The account that is signed in. `permissions` decide what the interface offers; the engine checks each request itself. */
-export interface User extends Member { preferences: Preferences; permissions: string[] }
-export interface Me { via: "account" | "token"; user: User | null; organisation?: string; permissions?: string[]; platform_admin?: boolean }
-export interface Invite { id: string; email: string; role: Role; by: string; expires_at: number }
-export interface Members { users: Member[]; invites: Invite[]; roles: Role[] }
-export interface AuthConfig { open_signup: boolean; google_client_id: string; has_users: boolean; min_password: number; mail: boolean }
-export interface SignedIn { token: string; expires_in: number; user: User }
-export interface SignedInBrowser { id: string; created_at: number; last_seen: number; ip: string; agent: string; current: boolean }
-export interface Org { id: string; name: string; private_network: boolean; retention: { tool_output_days: number; chat_days: number; audit_days: number } }
-export interface Installation {
-  mail: { host?: string; port?: number; security?: string; user?: string; from?: string; has_password: boolean };
-  google: { client_id: string; allowed: string[]; role: Role }; google_fixed: boolean;
-  public_url: string; public_url_fixed: boolean; open_signup: boolean; tls: boolean;
-  orgs: { id: string; name: string; members: number; private_network: boolean; created_at: number; own: boolean }[];
+/* Whoever uses this KernelAgent: a name recorded with decisions, and how the interface looks. */
+export interface Me { name: string; preferences: Preferences; version: string }
+export interface Retention { tool_output_days: number; chat_days: number; audit_days: number; runs?: number }
+export interface MailServer { host?: string; port?: number; security?: string; user?: string; from?: string; has_password: boolean }
+export interface EngineSettings { retention: Retention; mail: MailServer; data_dir: string; base_url: string; version: string }
+
+/* ── role profiles ───────────────────────────────────────────────────────── */
+
+/* A job the agent can take on: its instructions, the runbooks it loads first and what it may not do. */
+export interface ProfileSummary {
+  name: string; title: string; description: string; skills: string[]; deny_tools: string[]; read_only: boolean;
+  starters: string[]; icon: string; source: "builtin" | "user";
 }
+export interface ProfileDetail extends ProfileSummary { text: string; missing_skills: string[]; overrides_builtin: boolean }
+export interface ProfileCheck extends ProfileSummary { missing_skills: string[]; replaces: string | null }
+export interface Profiles { profiles: ProfileSummary[]; errors: Record<string, string> }
 
 /* ── scheduled tasks and channels ────────────────────────────────────────── */
 
 export interface Schedule {
   id: string; name: string; role: string; task: string; run_at: number | null; cron: string; timezone: string; channels: string[];
   notify: "always" | "findings"; enabled: boolean; next_run: number | null; last_run: number | null; last_status: string | null;
-  owner_id: string; owner_name?: string; owner_email?: string; upcoming: number[];
+  profile: string; upcoming: number[];
 }
-export interface ScheduleTemplate { id: string; name: string; role: string; task: string }
+export interface ScheduleTemplate { id: string; name: string; profile: string; role: string; task: string }
 export interface Schedules { schedules: Schedule[]; templates: ScheduleTemplate[]; running: boolean; channels: { id: string; name: string; kind: string }[] }
 export interface ScheduleRun {
   id: string; trigger: string; status: string; summary: string; error: string; chat_id: string | null; started_at: number; finished_at: number | null;
@@ -143,24 +140,19 @@ export interface ScheduleRun {
 export interface Channel { id: string; name: string; kind: "email" | "teams"; to: string[]; on_approval: boolean; has_webhook: boolean }
 export interface Memory { text: string; limit: number; personal: string; personal_limit: number; has_personal: boolean }
 
-export interface AuditRow { ts: number; actor: string; ip?: string; action: string; detail: Record<string, unknown> }
+export interface AuditRow { id?: number; ts: number; actor: string; ip?: string; action: string; detail: Record<string, unknown> }
 
 /* ── requests ────────────────────────────────────────────────────────────────
 
-   An account has a short-lived access token, which lives in this page's memory only, and a refresh token in a
-   cookie that scripts cannot read. The access token is renewed shortly before it runs out, or once after a 401.
-   With the engine token there is nothing to renew. */
-export const auth = {
-  token: "", operator: "", account: false, expires: 0,
-  onRenewed: (_: SignedIn) => {}, onUnauthorized: () => {},
-};
+   KernelAgent runs on this machine for one person. The browser holds its local token (from the link that
+   `kernelagent open` prints, or pasted from ~/.kernelagent/api_token) and sends it with every request. */
+export const auth = { token: "", onUnauthorized: () => {} };
 
 export class ApiError extends Error {
   constructor(message: string, public status: number, public code = "") { super(message); }
 }
 
-const UNREACHABLE = "The engine cannot be reached. Is it still running?";
-const ENDED = "Your session has ended. Sign in again";
+const UNREACHABLE = "KernelAgent cannot be reached. Is it still running?";
 
 async function reach(path: string, init: RequestInit): Promise<Response> {
   try {
@@ -171,41 +163,8 @@ async function reach(path: string, init: RequestInit): Promise<Response> {
   }
 }
 
-/* An account's access token from here on. */
-export function hold(session: SignedIn): void {
-  auth.account = true;
-  auth.token = session.token;
-  auth.expires = Date.now() + session.expires_in * 1000;
-}
-
-export function release(): void {
-  auth.account = false;
-  auth.token = "";
-  auth.expires = 0;
-}
-
-let renewing: Promise<SignedIn | null> | null = null;
-
-/* A new access token for the cookie's session, or null when there is none. Callers at the same moment share one request. */
-export function renew(): Promise<SignedIn | null> {
-  renewing ??= (async () => {
-    const res = await reach("/api/auth/refresh", { method: "POST", headers: { "X-SysPilot-Client": "web" } });
-    if (res.status === 401 || res.status === 403) return null;
-    if (!res.ok) throw await failure(res);
-    const session = (await res.json()) as SignedIn;
-    hold(session);
-    auth.onRenewed(session);
-    return session;
-  })().finally(() => { renewing = null; });
-  return renewing;
-}
-
-export const endSession = () => reach("/api/auth/logout", { method: "POST", headers: { "X-SysPilot-Client": "web" } }).catch(() => null);
-
 function headers(json: boolean): Record<string, string> {
   const out: Record<string, string> = { Authorization: `Bearer ${auth.token}` };
-  const operator = auth.operator.replace(/[^\x20-\x7e]/g, "").trim();
-  if (operator && !auth.account) out["X-Operator"] = operator;
   if (json) out["Content-Type"] = "application/json";
   return out;
 }
@@ -216,33 +175,29 @@ async function failure(res: Response): Promise<ApiError> {
   const detail = body?.detail;
   const text = typeof detail === "string" ? detail
     : Array.isArray(detail) ? detail.map((d) => `${(d.loc || []).slice(1).join(".")}: ${d.msg}`).join("; ")
-    : detail ? JSON.stringify(detail) : `The engine answered with HTTP ${res.status}`;
+    : detail ? JSON.stringify(detail) : `KernelAgent answered with HTTP ${res.status}`;
   return new ApiError(text, res.status, body?.code || "");
 }
 
-/* A request as the person who is signed in. */
+/* A request with the local token. A 401 means the token is missing or no longer the engine's. */
 async function authorised(path: string, init: RequestInit, json: boolean): Promise<Response> {
-  if (auth.account && Date.now() > auth.expires - 20_000) await renew();
-  let res = await reach(path, { ...init, headers: headers(json) });
-  if (res.status === 401 && auth.account && await renew()) res = await reach(path, { ...init, headers: headers(json) });
+  const res = await reach(path, { ...init, headers: headers(json) });
   if (res.status === 401) {
-    const account = auth.account;
     auth.onUnauthorized();
-    throw new ApiError(account ? ENDED : "That token was not accepted", 401);
+    throw new ApiError("That token was not accepted", 401);
   }
   return res;
 }
 
-/* `anonymous` is for signing in: no credentials are sent, and a refusal is an answer, not a lost session. */
-export async function api<T = unknown>(path: string, opts: { method?: string; body?: unknown; signal?: AbortSignal; anonymous?: boolean } = {}): Promise<T> {
+export async function api<T = unknown>(path: string, opts: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
   const json = opts.body !== undefined;
   const init: RequestInit = { method: opts.method || (json ? "POST" : "GET"), body: json ? JSON.stringify(opts.body) : undefined, signal: opts.signal };
-  const res = opts.anonymous ? await reach(path, { ...init, headers: { "Content-Type": "application/json" } }) : await authorised(path, init, json);
+  const res = await authorised(path, init, json);
   if (!res.ok) throw await failure(res);
   return (await res.json()) as T;
 }
 
-/* Fetch a file as the person who is signed in and hand it to the browser to save. A plain link cannot do this: the
+/* Fetch a file with the token and hand it to the browser to save. A plain link cannot do this: the
    engine wants the credentials in a header. The name comes from the engine (Content-Disposition). */
 export async function download(path: string, fallbackName: string): Promise<void> {
   const res = await authorised(path, { method: "GET" }, false);

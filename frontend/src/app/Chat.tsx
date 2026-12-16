@@ -6,12 +6,13 @@ import { Markdown } from "../components/Markdown";
 import { Act, Button, CopyAct, Disclosure, EASE, IconButton, RenameInput, cx } from "../components/ui";
 import { api, download, type ConnectionsMeta, type Host, type HostRequest, type ReportRef } from "../lib/api";
 import { toolSummary, turnsOf, workingWords, type Item } from "../lib/format";
-import { useCan, useStore } from "../lib/store";
+import { useStore } from "../lib/store";
 import { ApprovalCard } from "./Approvals";
 import { HostForm } from "./forms";
+import { RoleMenu, useProfileOf } from "./roles";
 import { Start } from "./Start";
 
-const EVENT_LABEL = { engine: "Engine", recall: "From incident memory", learned: "Learned", compact: "Earlier messages summarised", provider: "Model" };
+const EVENT_LABEL = { engine: "KernelAgent", recall: "From incident memory", learned: "Learned", compact: "Earlier messages summarised", provider: "Model", grounding: "Check this answer" };
 
 function ToolRow({ item }: { item: Extract<Item, { kind: "tool" }> }) {
   const [open, setOpen] = useState(false);
@@ -88,7 +89,6 @@ function HostRequestRow({ request }: { request: HostRequest }) {
   const [failed, setFailed] = useState(false);     // saved, but the test login did not work
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
-  const canConnect = useCan("connections");
 
   useEffect(() => {
     let current = true;
@@ -129,8 +129,7 @@ function HostRequestRow({ request }: { request: HostRequest }) {
               : <span className="inline-flex items-center gap-1.5 text-xs text-ok"><Check size={13} aria-hidden />In the inventory as <span className="font-mono">{known}</span></span>}
             {added && <Button size="sm" variant="primary" disabled={streaming} onClick={() => { setAdded(false); void send(`${known} is connected. Continue.`); }}>Tell the agent to continue</Button>}
           </>
-        ) : !canConnect ? <span className="text-xs text-muted">An administrator can connect it</span>
-          : !open && <Button size="sm" variant="primary" onClick={show}>Connect this machine</Button>}
+        ) : !open && <Button size="sm" variant="primary" onClick={show}>Connect this machine</Button>}
       </div>
       {open && !known && (
         <div className="border-t border-line p-4">
@@ -206,7 +205,6 @@ function EditBox({ text, last, onCancel, onSend }: { text: string; last: boolean
 function UserRow({ text, mid, last, busy }: { text: string; mid?: number; last: boolean; busy: boolean }) {
   const send = useStore((s) => s.send);
   const again = useAgain();
-  const canChat = useCan("chat");
   const [editing, setEditing] = useState(false);
   if (editing) return <EditBox text={text} last={last} onCancel={() => setEditing(false)} onSend={(next) => { setEditing(false); void send(next, mid); }} />;
   const locked = busy || mid == null;
@@ -215,8 +213,8 @@ function UserRow({ text, mid, last, busy }: { text: string; mid?: number; last: 
       <div className="pane max-w-[85%] rounded-2xl rounded-br-md border border-line bg-raised px-4 py-2.5 text-[14.5px] leading-[22px] whitespace-pre-wrap break-words">{text}</div>
       <div className={cx("mt-1 flex items-center gap-0.5", !last && QUIET)}>
         <CopyAct text={text} label="Copy message" />
-        {canChat && <Act label="Edit message" disabled={locked} onClick={() => setEditing(true)}><Pencil size={14} aria-hidden /></Act>}
-        {canChat && <Act label="Ask again" disabled={locked} onClick={() => void again(text, mid, last)}><RotateCcw size={14} aria-hidden /></Act>}
+        <Act label="Edit message" disabled={locked} onClick={() => setEditing(true)}><Pencil size={14} aria-hidden /></Act>
+        <Act label="Ask again" disabled={locked} onClick={() => void again(text, mid, last)}><RotateCcw size={14} aria-hidden /></Act>
       </div>
     </div>
   );
@@ -224,14 +222,13 @@ function UserRow({ text, mid, last, busy }: { text: string; mid?: number; last: 
 
 function AnswerRow({ text, mid, question, answer, last, busy }: { text: string; mid?: number; question: string; answer: boolean; last: boolean; busy: boolean }) {
   const again = useAgain();
-  const canChat = useCan("chat");
   return (
     <div className="group/msg">
       <Markdown text={text} className="py-1 text-[14.5px] leading-6" />
       {answer && !(busy && last) && (
         <div className={cx("mt-0.5 -ml-1.5 flex items-center gap-0.5", !last && QUIET)}>
           <CopyAct text={text} label="Copy answer" />
-          {canChat && <Act label="Answer again" disabled={busy || mid == null} onClick={() => void again(question, mid, last)}><RotateCcw size={14} aria-hidden /></Act>}
+          <Act label="Answer again" disabled={busy || mid == null} onClick={() => void again(question, mid, last)}><RotateCcw size={14} aria-hidden /></Act>
         </div>
       )}
     </div>
@@ -263,8 +260,8 @@ const Row = memo(function Row({ item, mid, question, answer, last, tail, busy }:
     // A recall is written for the model: show which incidents were recalled, and keep the full text one click away.
     const recalled = item.tone === "recall" ? item.text.split("\n").filter((line) => line.startsWith("[")).map((line) => line.replace(/^\[[^\]]*\]\s*/, "")) : [];
     body = (
-      <div className={cx("border-l-2 py-1 pl-3.5", item.tone === "learned" ? "border-ok" : item.tone === "recall" ? "border-accent-text" : "border-line-strong")}>
-        <p className="text-xs font-medium text-fg2">{EVENT_LABEL[item.tone]}</p>
+      <div className={cx("border-l-2 py-1 pl-3.5", item.tone === "learned" ? "border-ok" : item.tone === "recall" ? "border-accent-text" : item.tone === "grounding" ? "border-warn" : "border-line-strong")}>
+        <p className={cx("text-xs font-medium", item.tone === "grounding" ? "text-warn" : "text-fg2")}>{EVENT_LABEL[item.tone]}</p>
         {recalled.length > 0 ? (
           <>
             {recalled.map((line, i) => <p key={i} className="mt-0.5 text-sm break-words text-fg2">{line}</p>)}
@@ -303,7 +300,8 @@ const Row = memo(function Row({ item, mid, question, answer, last, tail, busy }:
 const drafts = new Map<string, string>();
 
 function Composer({ width }: { width: string }) {
-  const { streaming, send, stop, current } = useStore();
+  const { streaming, send, stop, current, profile } = useStore();
+  const role = useProfileOf(profile);
   const place = current ?? "new";
   const [text, setText] = useState(() => drafts.get(place) ?? "");
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -335,7 +333,7 @@ function Composer({ width }: { width: string }) {
     <form onSubmit={submit} className={cx("mx-auto w-full px-6 pb-5", width)}>
       <div className="blurred pane flex items-end gap-2 rounded-2xl border border-line-strong bg-surface py-2 pr-2 pl-4 transition-colors duration-200 ease-out focus-within:border-accent-text">
         <textarea ref={ref} rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} aria-label="Message"
-          placeholder="Ask about a host, a cluster, a CVE"
+          placeholder={role ? `Ask the ${role.title}` : "Ask about a host, a cluster, a CVE"}
           className="max-h-[200px] min-h-8 flex-1 resize-none bg-transparent py-1.5 text-[14.5px] leading-[22px] outline-none placeholder:text-muted" />
         {streaming ? (
           <button type="button" onClick={stop} aria-label="Stop" title="Stop"
@@ -349,7 +347,7 @@ function Composer({ width }: { width: string }) {
           </button>
         )}
       </div>
-      <p className="mt-2 text-center text-xs text-muted">Enter to send, Shift+Enter for a new line. The agent reads on its own and asks before it changes anything</p>
+      <p className="mt-2 text-center text-xs text-muted">Enter to send, Shift+Enter for a new line. The agent reads on its own and asks before it changes anything. It can be wrong: check the evidence it shows</p>
     </form>
   );
 }
@@ -357,8 +355,7 @@ function Composer({ width }: { width: string }) {
 function Title() {
   const { title, current, renameSession, toast } = useStore();
   const [editing, setEditing] = useState(false);
-  const canChat = useCan("chat");
-  if (!current || !canChat) return <h1 className="min-w-0 flex-1 truncate text-[15px] font-medium">{title}</h1>;
+  if (!current) return <h1 className="min-w-0 flex-1 truncate text-[15px] font-medium">{title}</h1>;
   if (editing) {
     return (
       <RenameInput value={title} label="Chat name" className="h-8 flex-1 text-[15px] font-medium"
@@ -417,7 +414,6 @@ export function Chat() {
   const stick = useRef(true);
   const [away, setAway] = useState(false);       // scrolled up from the latest message
   const waiting = approvals.filter((a) => a.status === "pending").length;
-  const canChat = useCan("chat"), canProviders = useCan("providers");
   const turns = useMemo(() => turnsOf(items), [items]);
   const width = items.length === 0 ? "max-w-[1180px]" : "max-w-[1080px]";
 
@@ -428,16 +424,17 @@ export function Chat() {
   useLayoutEffect(() => { stick.current = true; setAway(false); }, [current]);
   useLayoutEffect(() => { if (streaming) stick.current = true; }, [streaming]);    // a new turn: follow it
   useLayoutEffect(() => { if (stick.current) toEnd(); }, [items, working, current, suggestions]);
-  useEffect(() => { document.title = waiting ? `(${waiting}) SysPilot` : "SysPilot"; }, [waiting]);
+  useEffect(() => { document.title = waiting ? `(${waiting}) KernelAgent` : "KernelAgent"; }, [waiting]);
 
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <header className="blurred flex h-14 shrink-0 items-center gap-3 border-b border-line bg-side px-4 lg:px-6">
+      <header className="blurred relative z-20 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-side px-4 lg:px-6">
         <IconButton label="Show chats" className="lg:hidden" onClick={() => set({ navOpen: true })}><Menu size={17} aria-hidden /></IconButton>
         <Title key={current ?? "new"} />
+        <RoleMenu className="shrink-0" />
         {status?.llm
           ? <span className="hidden truncate font-mono text-xs text-muted sm:block">{status.llm.model}</span>
-          : status && canProviders && <button type="button" onClick={() => open({ name: "settings", tab: "model" })} className="text-sm text-warn underline-offset-4 hover:underline">No model connected</button>}
+          : status && <button type="button" onClick={() => open({ name: "settings", tab: "model" })} className="text-sm text-warn underline-offset-4 hover:underline">No model connected</button>}
         <Button size="sm" aria-expanded={panelOpen} onClick={() => set({ panelOpen: !panelOpen })}>
           Approvals{waiting > 0 && <span className="font-mono text-warn tabular-nums">{waiting}</span>}
         </Button>
@@ -479,7 +476,7 @@ export function Chat() {
         )}
       </div>
 
-      {canChat && <Composer width={width} />}
+      <Composer width={width} />
     </section>
   );
 }

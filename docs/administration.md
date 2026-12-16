@@ -1,65 +1,27 @@
 # Administration
 
-This page is for admins and owners of an organisation, and for whoever runs the installation. Everything here is
-under **Settings** in the web UI unless stated otherwise; most of it is also available in the terminal client and
-the [API](api.md).
+This page covers setting KernelAgent up for your fleet and keeping it in shape: the local token, models, hosts,
+connectors, role profiles, skills, notifications, retention, backup and the audit log. Everything here is under
+**Settings** in the web UI unless stated otherwise; most of it is also available in the terminal client and the
+[API](api.md).
 
-## Roles
+KernelAgent has one user: whoever holds the local token. There are no accounts or permissions for people. What
+limits the agent is the read-only policy for its own commands, the approval every change waits for, and the role
+profile a chat runs in.
 
-An account belongs to one organisation and has one role in it.
+## The local token
 
-| Role | May |
-|---|---|
-| Viewer | See status, hosts, plans, incidents and the results of scheduled tasks |
-| Operator | Also chat with the agent, schedule tasks, propose plans, and approve or roll back plans of low and medium risk |
-| Admin | Also approve high-risk plans and manage model providers, hosts, connectors, skills, notifications, members and the audit log |
-| Owner | Also change the organisation itself |
+The token in `~/.kernelagent/api_token` is created on first start. It opens the web UI and the API, and the
+terminal client reads it from that file.
 
-The agent has no rights of its own. A chat turn runs with the rights of the person who sent the message, and a
-scheduled task with those of its owner at the moment it runs. Permissions are checked in the backend on every
-request and every tool call.
-
-Whoever runs the installation is in addition a **platform administrator**: mail server, Google sign-in, public
-address and the list of organisations.
-
-## The engine token
-
-The engine token (`data/api_token`) has all rights in the first organisation. Use it for setting up, for the
-terminal client and for getting back in. People should use accounts, so that the audit log names them.
-
-- A sign-in link with the token: `./syspilot open` (in a container: `syspilot open --no-browser`).
-- To replace the token: delete `data/api_token` and restart the engine.
-
-## Members
-
-**Settings → Members.**
-
-| Way | How |
-|---|---|
-| Invite | Enter an address and a role. With a mail server the invitation is mailed; without one, copy the link and pass it on. The link works once, for 7 days, and the person chooses their own password |
-| Create account | Enter an email address or user name, a name, a role and a first password, which the person can change after signing in |
-| Google | Somebody signs in with an address or domain listed in `ENGINE_GOOGLE_ALLOWED` |
-| Open sign-up | With `ENGINE_OPEN_SIGNUP=true`, anybody who confirms an address founds a *new* organisation, with no access to the others and none to private network addresses |
-
-For each member you can change the role, switch the account off, sign out their browsers, reset the password
-(a link to set a new one, mailed or to pass on) and remove the account.
-Nobody can manage an account above their own level, and the last owner cannot be removed. A changed role or a
-disabled account takes effect at the next request.
-
-## Sign-in and mail
-
-**Settings → Sign-in and mail** (platform administrator).
-
-- **Public address.** The address people open. Links in mails start with it.
-- **Mail server.** SMTP settings, with a test button. Needed for confirming an address, password resets, mailed
-  invitations and mailed reports. Without mail, an admin copies invitation and recovery links by hand.
-- **Google.** Create an OAuth client ID of type *Web application* in the Google Cloud console, add the address
-  people open to its *Authorised JavaScript origins*, and enter the client ID. Google accepts `https://` addresses
-  with a domain name and `http://localhost`, not a plain IP address. There is no client secret.
+- A link to the web UI with the token: `kernelagent open` (`--no-browser` only prints it).
+- To replace the token: stop KernelAgent, delete `~/.kernelagent/api_token`, start again. Open the new link in
+  every browser you use.
+- To set it yourself instead: `KERNELAGENT_API_TOKEN` (see [Configuration](configuration.md)).
 
 ## Model providers
 
-**Settings → Model providers**, or `./syspilot model list|add|test|default|remove`.
+**Settings → Model providers**, or `kernelagent model list|add|test|default|remove`.
 
 | API type | Works with | Base URL example |
 |---|---|---|
@@ -67,13 +29,15 @@ disabled account takes effect at the next request.
 | Anthropic | Claude models through the Messages API | `https://api.anthropic.com` |
 
 - The model must support **tool calling**. **Save and test** sends a one-line prompt and shows the reply.
+- `kernelagent model add` takes a preset (`anthropic`, `openai`, `ollama`, `other`) and reads the key from
+  `--api-key-env VAR` or a hidden prompt, never from the command line.
 - One provider is the **default** and answers all chats. Others can be marked as a **reserve**: when the default
   has an outage, hits a limit or refuses its key, the next one takes over for that turn and the chat says so.
 - Set a provider's **context size** if it is not the assumed 110,000 tokens; long chats are compacted against it.
 - The API key is stored encrypted and never returned.
 
 **Choosing a model.** The agent's judgement is the model's. A small model mixes up similar machine names and
-states guesses as findings more often; the engine catches some of this (it refuses checks on the wrong machine
+states guesses as findings more often; KernelAgent catches some of this (it refuses checks on the wrong machine
 and reviews reports), but not all. Use the most capable model you are allowed to send your data to.
 
 **Data.** Command output and query results from your fleet are sent to the model you configure. For sensitive
@@ -81,21 +45,21 @@ landscapes that usually means a self-hosted endpoint.
 
 ## Hosts
 
-**Settings → Hosts**, or `./syspilot hosts list|add|test|remove|key`.
+**Settings → Hosts**, or `kernelagent hosts list|add|test|remove|key`.
 
-| Sign-in method | What you provide |
+| Login method | What you provide |
 |---|---|
-| Engine key (recommended) | Nothing secret. Each organisation has its own ed25519 key pair. Settings shows a one-line command that adds the public key to `authorized_keys`; run it on the host as the login user. To revoke access, delete that line |
+| KernelAgent key (recommended) | Nothing secret. KernelAgent has its own ed25519 key pair. Settings (or `kernelagent hosts key`) shows a one-line command that adds the public key to `authorized_keys`; run it on the host as the login user. To revoke access, delete that line |
 | Password | The login password, stored encrypted |
 | Private key | An unencrypted OpenSSH or PEM key pasted into the form, stored encrypted |
-| Key file | A path on the engine host |
-| SSH agent | Nothing; the engine user's agent or default keys are used |
+| Key file | A path on the machine KernelAgent runs on |
+| SSH agent | Nothing; your SSH agent or default keys are used |
 
 - **Save and test** logs in and shows the host name, kernel and operating system.
-- A non-root login can run commands through passwordless sudo.
+- A non-root login can run commands through passwordless sudo (**Run commands through sudo**, `--become`).
 - **Tags** group hosts (`tag:prod`). The agent addresses hosts only by the names you give them.
-- **Host keys** are pinned on first contact. A changed key is refused until an admin clears it with **Forget
-  host key** on the host.
+- **Host keys** are pinned on first contact in `~/.kernelagent/known_hosts`. A changed key is refused until you
+  clear it with **Forget host key** on the host.
 - A host can also be connected from a chat: when the agent needs a machine it has no login for, it shows a form.
   The address in that form comes from your systems management connector when it knows the machine.
 
@@ -103,42 +67,106 @@ You do not have to add every machine. Fleet-wide questions are answered from the
 
 ## Connectors
 
-**Settings → Connectors** (also the **Connectors** page), or `./syspilot mcp list|add|remove|refresh`.
+**Settings → Connectors**, or `kernelagent mcp list|add|remove|refresh`.
 
-Connectors are MCP servers. **Trento**, **SUSE Multi-Linux Manager** (`mlm`), **Prometheus** and **Loki** are part
-of every installation: they are always listed and need only an address. **Add a connector** adds any other server
-that speaks MCP over Streamable HTTP: a name, the URL and, if needed, a bearer token.
+Connectors are MCP servers. **Trento**, **SUSE Multi-Linux Manager** (`mlm`), **Prometheus** and **Loki** are always
+listed and need only an address. **Add a connector** adds any other server that speaks MCP over Streamable HTTP: a
+name, the URL and, if needed, a bearer token.
 
-**Which tools the agent gets.** The engine lists each server's tools and gives the agent the read-only ones.
+**Which tools the agent gets.** KernelAgent lists each server's tools and gives the agent the read-only ones.
 
 | A tool is given to the agent when | Example |
 |---|---|
 | The server marks it read-only | Most list and get tools |
 | It is a query on a metrics or logs connector | A Prometheus or Loki query tool |
-| You named it under "Also allow" | A tool-name pattern of your choice |
+| You named it under "Also allow" (`--allow`) | A tool-name pattern of your choice |
 
 Everything else is shown as **withheld**. "Never allow" withholds a tool that would otherwise be given. Connector
-tools run without approval, so only allow tools that do not change anything.
+tools run without approval, so only allow tools that do not change anything. A role profile can take connector
+tools away again for its chats (`deny_tools`).
 
 **Descriptions matter.** Give each connector a description: it is what the agent reads to decide which one to
-ask, and how the engine recognises a metrics or logs connector.
+ask, and how KernelAgent recognises a metrics or logs connector.
 
-**What the engine finds out by itself.** For metrics and logs connectors the engine asks which labels, machines
-and metric families they hold and tells the agent, refreshed every ten minutes. You do not configure label names.
+**What KernelAgent finds out by itself.** For metrics and logs connectors it asks which labels, machines and
+metric families they hold and tells the agent, refreshed every ten minutes. You do not configure label names.
 
-**State.** At the start of every turn the engine checks which connectors answer. One that was down is tried again
+**State.** At the start of every turn KernelAgent checks which connectors answer. One that was down is tried again
 after 20 seconds. **Reconnect all** connects again and re-reads the tool lists.
 
 Changing a connector's address means entering its secret again, so a stored token is never sent to a new place.
 
+## Role profiles
+
+**Settings → Role profiles**, or `kernelagent profiles list|show|new|add|remove`.
+
+A role profile is one Markdown file: YAML frontmatter between `---` lines, then the role's instructions. The six
+built-in profiles ship with KernelAgent; yours live in `~/.kernelagent/profiles/NAME.md`. A profile of yours with
+the same `name` as a built-in one is used instead of it.
+
+```markdown
+---
+name: k8s-rca
+title: Kubernetes RCA
+description: Finds the root cause of failing pods and nodes and writes the RCA report.
+icon: search
+read_only: true
+skills: [rca-report, service-triage, performance-triage]
+deny_tools: ["mcp_mlm_*"]
+starters:
+  - Why did the payments pods restart last night?
+---
+You are the incident investigator for the Kubernetes nodes of this fleet. ...
+
+## What you deliver
+- ...
+
+## How you work
+1. ...
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `name` | Yes | Lowercase letters, digits and dashes, 2 to 63 characters, starting with a letter or digit. The file is stored as `NAME.md` |
+| `description` | Yes | What the role does, at least 10 characters. Shown in the UI and given to the agent |
+| `title` | No | The display name. Default: the name in title case |
+| `read_only` | No | `true`: the role investigates and reports only. `propose_remediation` and `request_host_access` are taken away. Default `false` |
+| `skills` | No | Runbooks loaded, in this order, before the agent starts. Names that do not exist are skipped and reported |
+| `deny_tools` | No | Further tools to take away: exact names or shell-style patterns (`*`, `?`, `[…]`), case-sensitive. Built-in tools by name (`ssh_run`, `report_save`, …), connector tools as `mcp_<server>_<tool>` |
+| `starters` | No | Up to six first questions, offered on the start screen and in the terminal |
+| `icon` | No | An icon name for the UI, such as `search`, `activity`, `shield`, `package`, `gauge`, `siren`, `stethoscope`, `server`, `database` |
+
+The body below the frontmatter is the role's instructions, at least 20 characters. It becomes part of the system
+prompt. Say who the agent is in this role, what it delivers, and how it works. The whole file is limited to 16,000
+characters.
+
+**Writing one.**
+
+- In the web UI: **New profile** starts from the template; **Customise** on a built-in one starts from its text;
+  **Load a file** reads one from disk. The editor checks the file as you type and shows a preview with any
+  runbooks that do not exist. **Save profile** stores it in `~/.kernelagent/profiles/`.
+- In a terminal: `kernelagent profiles new k8s-rca` writes `k8s-rca.md` from the template (`-o DIR` for another
+  folder). Edit it, then `kernelagent profiles add k8s-rca.md` installs it, replacing yours of the same name.
+- As a file: put `NAME.md` into `~/.kernelagent/profiles/` and restart KernelAgent. A file that is not valid is
+  skipped; the error is shown on the Role profiles page and returned by `GET /api/profiles`.
+
+**Removing one.** **Delete** in the UI or `kernelagent profiles remove NAME` removes your file. If it replaced a
+built-in profile, the built-in one is used again. Built-in profiles cannot be removed; customise one to change it.
+
+**What a profile cannot do.** It can only take tools away, never add any. A profile that is not read-only still
+cannot change a machine without your approval, and the read-only policy for `ssh_run` applies in every role.
+Chats and scheduled tasks name their profile; a chat whose profile was deleted continues without a role, and a
+scheduled task whose profile was deleted is refused until you choose another.
+
 ## Skills
 
-**Skills** page, or `./syspilot skills list|show|new|add|remove`.
+**Settings → Skills**, or `kernelagent skills list|show|new|add|remove`.
 
 - **New skill.** Start from the template or load a `SKILL.md` file, press **Check**, then save.
 - **Customise** a built-in skill: your copy is used instead of the original. Delete the copy to go back.
-- **Files.** Drop a folder with a `SKILL.md` into `data/skills/` and restart.
-- **Learned skills** were written by the agent after finished work. They are marked "learned" and can be deleted.
+- **Files.** Put a folder with a `SKILL.md` into `~/.kernelagent/skills/` and restart.
+- **Learned skills** were written by the agent after finished work, in `~/.kernelagent/skills-learned/`. They are
+  marked "learned" and can be deleted.
 
 A skill is YAML frontmatter plus Markdown with the sections **Diagnose**, **Interpret**, **Remediation
 patterns**, **Never** and **Documentation**, limited to 24,000 characters. **Check** tells you which commands in
@@ -147,25 +175,29 @@ commands on its own and proposes them as plan steps instead.
 
 ## Notifications
 
-**Settings → Notifications.** Add channels for the results of scheduled tasks: email addresses (needs the mail
-server) or a Microsoft Teams webhook. Each channel has a test button.
+**Settings → Notifications.** Channels deliver the results of scheduled tasks: email addresses (needs the mail
+server below) or a Microsoft Teams webhook. A channel can also announce every plan that waits for approval. Each
+channel has a test button.
+
+**Mail server.** **Settings → General → Mail server**: host, port, security (STARTTLS, TLS or none), user, sender
+and password, with a test message. Links in notifications start with `KERNELAGENT_PUBLIC_URL`, or with the address
+KernelAgent listens on.
 
 ## Knowledge and memory
 
-- **Notes** (Settings → Notes): the organisation's facts about its environment, limited to 3,000 characters. When
-  the notes are full the agent has to merge or remove entries; nothing is dropped silently.
+- **Notes** (Settings → Notes): facts about your environment (up to 3,000 characters) and how you want to be worked
+  with (up to 1,500). When the notes are full the agent has to merge or remove entries; nothing is dropped silently.
 - **Incident memory**: browse and delete records. Delete a record when it would mislead later chats.
-- **Documentation** (Settings → Documentation): what is indexed.
+- **Documentation** (Settings → Documentation): what is indexed. `kernelagent ingest` rebuilds it.
 
 Review what appears under Skills and Incident memory from time to time: it steers later answers.
 
-## Organisation and retention
+## Retention
 
-**Settings → Organisation** (owner).
+**Settings → General → How long data is kept.**
 
 | Setting | Default | Meaning |
 |---|---|---|
-| Name | | The organisation's name |
 | Tool output | 30 days | After this, old tool output in chats is cut to a few lines |
 | Chats | kept | Days after which chats are deleted; 0 keeps them until you delete them |
 | Audit log | 365 days | Entries older than this are deleted |
@@ -174,24 +206,37 @@ The last 50 runs of each scheduled task are kept.
 
 ## Audit log
 
-**Settings → Audit log.** Sign-ins, configuration changes, agent runs, every command the agent ran and every
-decision on a plan. Entries are append-only and hash-chained; **Verify the log** recomputes the chain and reports an
-altered or removed entry.
+**Settings → Audit log.** Configuration changes, agent runs, every command the agent ran, refused tool calls, role
+changes of a chat, and every decision on a plan. Entries are append-only and hash-chained; **Verify the log**
+recomputes the chain and reports an altered or removed entry.
 
-The chain shows tampering. It does not stop somebody with full control of the database from rewriting all of it;
-send the log elsewhere if you need that.
+The chain shows tampering. It does not stop somebody who can write `~/.kernelagent/state.db` from rewriting all of
+it; copy the log elsewhere if you need that.
 
-## Organisations
+## Backup and restore
 
-The platform administrator sees the list of organisations, decides for each whether it may connect to private
-network addresses, and can delete one. Organisations share nothing: chats, hosts, connectors, model providers, memory, plans and audit log are separate.
+Everything KernelAgent keeps is in the data folder, `~/.kernelagent` (see
+[Configuration](configuration.md#the-data-folder)). To back it up, stop KernelAgent and copy the folder. With
+KernelAgent running, copy the database with `sqlite3 ~/.kernelagent/state.db ".backup state-copy.db"` and the other
+files as they are.
+
+Keep `secret.key` with the database: without it, the stored passwords, keys and tokens cannot be decrypted. Store
+backups as carefully as the folder itself; they hold the credentials for your fleet. `kb.sqlite` need not be backed
+up; `kernelagent ingest` rebuilds it.
+
+To restore, stop KernelAgent, put the folder back, and start again.
+
+## Upgrading
+
+Replace the binary with the one from the new release, or `git pull` in a source checkout, and restart. The
+database is migrated on start. Back up the data folder first.
 
 ## Routine work
 
 | When | Do |
 |---|---|
-| Daily | Nothing. Check **Approvals** if your team uses scheduled tasks that propose plans |
+| Daily | Check **Approvals** if you use scheduled tasks that propose plans |
 | Weekly | Look at failed scheduled runs and at connectors shown as down |
-| Monthly | Review learned skills, incident memory and members; verify the audit chain |
-| Before an upgrade | Back up the database and the data volume together ([Deployment](deployment.md#backup-and-restore)) |
-| When somebody leaves | Switch the account off or remove it; remove the engine key from hosts only they should have reached |
+| Monthly | Review learned skills, incident memory and your role profiles; verify the audit chain |
+| Before an upgrade | Back up the data folder |
+| When a host is retired | Remove it under **Settings → Hosts** and remove KernelAgent's key from its `authorized_keys` |

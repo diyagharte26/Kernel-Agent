@@ -4,7 +4,7 @@ description: Check the health of an SAP HANA database from the operating system 
 version: 1.0.0
 license: Apache-2.0
 metadata:
-  syspilot:
+  kernelagent:
     category: sap
     tags: [sap, hana, health, memory, backup, disk]
 ---

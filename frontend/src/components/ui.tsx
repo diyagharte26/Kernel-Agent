@@ -19,7 +19,12 @@ export function Logo({ size = 24, withName = true }: { size?: number; withName?:
   return (
     <span className="inline-flex items-center gap-2.5">
       <img src={logoUrl} alt="" width={size} height={size} className="block shrink-0" />
-      {withName && <span className="text-[16px] font-semibold leading-6">SysPilot</span>}
+      {withName && (
+        <span className="text-[18px] font-extrabold leading-6 tracking-[-0.02em]">
+          <span className="text-fg">Kernel</span>
+          <span className="text-accent-text">Agent</span>
+        </span>
+      )}
     </span>
   );
 }

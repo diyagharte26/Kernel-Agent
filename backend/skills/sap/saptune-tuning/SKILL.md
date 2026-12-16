@@ -4,7 +4,7 @@ description: Verify and apply SAP operating-system tuning with saptune on SLES f
 version: 1.0.0
 license: Apache-2.0
 metadata:
-  syspilot:
+  kernelagent:
     category: sap
     tags: [sap, saptune, tuning, sysctl, performance]
 ---

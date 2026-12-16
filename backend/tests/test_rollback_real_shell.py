@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import asyncio
 
-from engine.app import build_engine
-from engine.ssh import CommandResult
+from kernelagent.app import build_engine
+from kernelagent.ssh import CommandResult
 from conftest import ALICE
 
 

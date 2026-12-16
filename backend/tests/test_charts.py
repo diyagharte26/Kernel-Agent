@@ -3,8 +3,8 @@ import json
 
 import pytest
 
-from engine import charts
-from engine.tools import Turn
+from kernelagent import charts
+from kernelagent.tools import Turn
 from conftest import OWNER
 
 

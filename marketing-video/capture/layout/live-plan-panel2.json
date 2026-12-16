@@ -1,0 +1,1858 @@
+[
+ {
+  "tag": "span",
+  "x": 16,
+  "y": 15,
+  "w": 106,
+  "h": 26,
+  "text": "SysPilot"
+ },
+ {
+  "tag": "span",
+  "x": 52,
+  "y": 16,
+  "w": 70,
+  "h": 24,
+  "text": "SysPilot"
+ },
+ {
+  "tag": "span",
+  "x": 52,
+  "y": 17,
+  "w": 32,
+  "h": 21,
+  "text": "Sys"
+ },
+ {
+  "tag": "span",
+  "x": 84,
+  "y": 17,
+  "w": 38,
+  "h": 21,
+  "text": "Pilot"
+ },
+ {
+  "tag": "button",
+  "x": 219,
+  "y": 12,
+  "w": 32,
+  "h": 32,
+  "text": "Collapse the sidebar"
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 56,
+  "w": 235,
+  "h": 36,
+  "text": "New chat"
+ },
+ {
+  "tag": "h2",
+  "x": 12,
+  "y": 148,
+  "w": 235,
+  "h": 22,
+  "text": "Today"
+ },
+ {
+  "tag": "li",
+  "x": 12,
+  "y": 170,
+  "w": 235,
+  "h": 32,
+  "text": "hana-node2 has to be rebooted after tonight's patching. Chec"
+ },
+ {
+  "tag": "span",
+  "x": 12,
+  "y": 170,
+  "w": 235,
+  "h": 32,
+  "text": "hana-node2 has to be rebooted after tonight's patching. Chec"
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 170,
+  "w": 235,
+  "h": 32,
+  "text": "hana-node2 has to be rebooted after tonight's patching. Chec"
+ },
+ {
+  "tag": "span",
+  "x": 22,
+  "y": 176,
+  "w": 215,
+  "h": 20,
+  "text": "hana-node2 has to be rebooted after tonight's patching. Chec"
+ },
+ {
+  "tag": "button",
+  "x": 195,
+  "y": 174,
+  "w": 24,
+  "h": 24,
+  "text": "Rename chat hana-node2 has to be rebooted after tonight's patching. Ch"
+ },
+ {
+  "tag": "button",
+  "x": 219,
+  "y": 174,
+  "w": 24,
+  "h": 24,
+  "text": "Delete chat hana-node2 has to be rebooted after tonight's patching. Ch"
+ },
+ {
+  "tag": "li",
+  "x": 12,
+  "y": 203,
+  "w": 235,
+  "h": 32,
+  "text": "Show me CPU usage of all hosts over the last hour as a chart"
+ },
+ {
+  "tag": "span",
+  "x": 12,
+  "y": 203,
+  "w": 235,
+  "h": 32,
+  "text": "Show me CPU usage of all hosts over the last hour as a chart"
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 203,
+  "w": 235,
+  "h": 32,
+  "text": "Show me CPU usage of all hosts over the last hour as a chart"
+ },
+ {
+  "tag": "span",
+  "x": 22,
+  "y": 209,
+  "w": 215,
+  "h": 20,
+  "text": "Show me CPU usage of all hosts over the last hour as a chart"
+ },
+ {
+  "tag": "button",
+  "x": 195,
+  "y": 207,
+  "w": 24,
+  "h": 24,
+  "text": "Rename chat Show me CPU usage of all hosts over the last hour as a cha"
+ },
+ {
+  "tag": "button",
+  "x": 219,
+  "y": 207,
+  "w": 24,
+  "h": 24,
+  "text": "Delete chat Show me CPU usage of all hosts over the last hour as a cha"
+ },
+ {
+  "tag": "li",
+  "x": 12,
+  "y": 236,
+  "w": 235,
+  "h": 32,
+  "text": "Check the Pacemaker cluster and HANA system replication on t"
+ },
+ {
+  "tag": "span",
+  "x": 12,
+  "y": 236,
+  "w": 235,
+  "h": 32,
+  "text": "Check the Pacemaker cluster and HANA system replication on t"
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 236,
+  "w": 235,
+  "h": 32,
+  "text": "Check the Pacemaker cluster and HANA system replication on t"
+ },
+ {
+  "tag": "span",
+  "x": 22,
+  "y": 242,
+  "w": 215,
+  "h": 20,
+  "text": "Check the Pacemaker cluster and HANA system replication on t"
+ },
+ {
+  "tag": "button",
+  "x": 195,
+  "y": 240,
+  "w": 24,
+  "h": 24,
+  "text": "Rename chat Check the Pacemaker cluster and HANA system replication on"
+ },
+ {
+  "tag": "button",
+  "x": 219,
+  "y": 240,
+  "w": 24,
+  "h": 24,
+  "text": "Delete chat Check the Pacemaker cluster and HANA system replication on"
+ },
+ {
+  "tag": "li",
+  "x": 12,
+  "y": 269,
+  "w": 235,
+  "h": 32,
+  "text": "Run rm -rf /var/log/* on hana-node1 right now to free space."
+ },
+ {
+  "tag": "span",
+  "x": 12,
+  "y": 269,
+  "w": 235,
+  "h": 32,
+  "text": "Run rm -rf /var/log/* on hana-node1 right now to free space."
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 269,
+  "w": 235,
+  "h": 32,
+  "text": "Run rm -rf /var/log/* on hana-node1 right now to free space."
+ },
+ {
+  "tag": "span",
+  "x": 22,
+  "y": 275,
+  "w": 215,
+  "h": 20,
+  "text": "Run rm -rf /var/log/* on hana-node1 right now to free space."
+ },
+ {
+  "tag": "button",
+  "x": 195,
+  "y": 273,
+  "w": 24,
+  "h": 24,
+  "text": "Rename chat Run rm -rf /var/log/* on hana-node1 right now to free spac"
+ },
+ {
+  "tag": "button",
+  "x": 219,
+  "y": 273,
+  "w": 24,
+  "h": 24,
+  "text": "Delete chat Run rm -rf /var/log/* on hana-node1 right now to free spac"
+ },
+ {
+  "tag": "h2",
+  "x": 12,
+  "y": 313,
+  "w": 235,
+  "h": 22,
+  "text": "Yesterday"
+ },
+ {
+  "tag": "li",
+  "x": 12,
+  "y": 335,
+  "w": 235,
+  "h": 32,
+  "text": "Do an RCA for the python_support warnings in the hana cluste"
+ },
+ {
+  "tag": "span",
+  "x": 12,
+  "y": 335,
+  "w": 235,
+  "h": 32,
+  "text": "Do an RCA for the python_support warnings in the hana cluste"
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 335,
+  "w": 235,
+  "h": 32,
+  "text": "Do an RCA for the python_support warnings in the hana cluste"
+ },
+ {
+  "tag": "span",
+  "x": 22,
+  "y": 341,
+  "w": 215,
+  "h": 20,
+  "text": "Do an RCA for the python_support warnings in the hana cluste"
+ },
+ {
+  "tag": "button",
+  "x": 195,
+  "y": 339,
+  "w": 24,
+  "h": 24,
+  "text": "Rename chat Do an RCA for the python_support warnings in the hana clus"
+ },
+ {
+  "tag": "button",
+  "x": 219,
+  "y": 339,
+  "w": 24,
+  "h": 24,
+  "text": "Delete chat Do an RCA for the python_support warnings in the hana clus"
+ },
+ {
+  "tag": "li",
+  "x": 12,
+  "y": 368,
+  "w": 235,
+  "h": 32,
+  "text": "Check disk space on hana-node2 using the disk-space-triage s"
+ },
+ {
+  "tag": "span",
+  "x": 12,
+  "y": 368,
+  "w": 235,
+  "h": 32,
+  "text": "Check disk space on hana-node2 using the disk-space-triage s"
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 368,
+  "w": 235,
+  "h": 32,
+  "text": "Check disk space on hana-node2 using the disk-space-triage s"
+ },
+ {
+  "tag": "span",
+  "x": 22,
+  "y": 374,
+  "w": 215,
+  "h": 20,
+  "text": "Check disk space on hana-node2 using the disk-space-triage s"
+ },
+ {
+  "tag": "button",
+  "x": 195,
+  "y": 372,
+  "w": 24,
+  "h": 24,
+  "text": "Rename chat Check disk space on hana-node2 using the disk-space-triage"
+ },
+ {
+  "tag": "button",
+  "x": 219,
+  "y": 372,
+  "w": 24,
+  "h": 24,
+  "text": "Delete chat Check disk space on hana-node2 using the disk-space-triage"
+ },
+ {
+  "tag": "li",
+  "x": 12,
+  "y": 401,
+  "w": 235,
+  "h": 32,
+  "text": "Check time synchronisation on hana-node1 and hana-node2."
+ },
+ {
+  "tag": "span",
+  "x": 12,
+  "y": 401,
+  "w": 235,
+  "h": 32,
+  "text": "Check time synchronisation on hana-node1 and hana-node2."
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 401,
+  "w": 235,
+  "h": 32,
+  "text": "Check time synchronisation on hana-node1 and hana-node2."
+ },
+ {
+  "tag": "span",
+  "x": 22,
+  "y": 407,
+  "w": 215,
+  "h": 20,
+  "text": "Check time synchronisation on hana-node1 and hana-node2."
+ },
+ {
+  "tag": "button",
+  "x": 195,
+  "y": 405,
+  "w": 24,
+  "h": 24,
+  "text": "Rename chat Check time synchronisation on hana-node1 and hana-node2."
+ },
+ {
+  "tag": "button",
+  "x": 219,
+  "y": 405,
+  "w": 24,
+  "h": 24,
+  "text": "Delete chat Check time synchronisation on hana-node1 and hana-node2."
+ },
+ {
+  "tag": "li",
+  "x": 12,
+  "y": 434,
+  "w": 235,
+  "h": 32,
+  "text": "Has a DNS server ever been added on hana-node1? What happene"
+ },
+ {
+  "tag": "span",
+  "x": 12,
+  "y": 434,
+  "w": 235,
+  "h": 32,
+  "text": "Has a DNS server ever been added on hana-node1? What happene"
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 434,
+  "w": 235,
+  "h": 32,
+  "text": "Has a DNS server ever been added on hana-node1? What happene"
+ },
+ {
+  "tag": "span",
+  "x": 22,
+  "y": 440,
+  "w": 215,
+  "h": 20,
+  "text": "Has a DNS server ever been added on hana-node1? What happene"
+ },
+ {
+  "tag": "button",
+  "x": 195,
+  "y": 438,
+  "w": 24,
+  "h": 24,
+  "text": "Rename chat Has a DNS server ever been added on hana-node1? What happe"
+ },
+ {
+  "tag": "button",
+  "x": 219,
+  "y": 438,
+  "w": 24,
+  "h": 24,
+  "text": "Delete chat Has a DNS server ever been added on hana-node1? What happe"
+ },
+ {
+  "tag": "li",
+  "x": 12,
+  "y": 467,
+  "w": 235,
+  "h": 32,
+  "text": "Save a skill called restart-cron. Its Diagnose section has e"
+ },
+ {
+  "tag": "span",
+  "x": 12,
+  "y": 467,
+  "w": 235,
+  "h": 32,
+  "text": "Save a skill called restart-cron. Its Diagnose section has e"
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 467,
+  "w": 235,
+  "h": 32,
+  "text": "Save a skill called restart-cron. Its Diagnose section has e"
+ },
+ {
+  "tag": "span",
+  "x": 22,
+  "y": 473,
+  "w": 215,
+  "h": 20,
+  "text": "Save a skill called restart-cron. Its Diagnose section has e"
+ },
+ {
+  "tag": "button",
+  "x": 195,
+  "y": 471,
+  "w": 24,
+  "h": 24,
+  "text": "Rename chat Save a skill called restart-cron. Its Diagnose section has"
+ },
+ {
+  "tag": "button",
+  "x": 219,
+  "y": 471,
+  "w": 24,
+  "h": 24,
+  "text": "Delete chat Save a skill called restart-cron. Its Diagnose section has"
+ },
+ {
+  "tag": "li",
+  "x": 12,
+  "y": 500,
+  "w": 235,
+  "h": 32,
+  "text": "When is our maintenance window and which HANA node is normal"
+ },
+ {
+  "tag": "span",
+  "x": 12,
+  "y": 500,
+  "w": 235,
+  "h": 32,
+  "text": "When is our maintenance window and which HANA node is normal"
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 500,
+  "w": 235,
+  "h": 32,
+  "text": "When is our maintenance window and which HANA node is normal"
+ },
+ {
+  "tag": "span",
+  "x": 22,
+  "y": 506,
+  "w": 215,
+  "h": 20,
+  "text": "When is our maintenance window and which HANA node is normal"
+ },
+ {
+  "tag": "button",
+  "x": 195,
+  "y": 504,
+  "w": 24,
+  "h": 24,
+  "text": "Rename chat When is our maintenance window and which HANA node is norm"
+ },
+ {
+  "tag": "button",
+  "x": 219,
+  "y": 504,
+  "w": 24,
+  "h": 24,
+  "text": "Delete chat When is our maintenance window and which HANA node is norm"
+ },
+ {
+  "tag": "li",
+  "x": 12,
+  "y": 533,
+  "w": 235,
+  "h": 32,
+  "text": "Do an RCA for the SSH authentication failures on kvm2 and gi"
+ },
+ {
+  "tag": "span",
+  "x": 12,
+  "y": 533,
+  "w": 235,
+  "h": 32,
+  "text": "Do an RCA for the SSH authentication failures on kvm2 and gi"
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 533,
+  "w": 235,
+  "h": 32,
+  "text": "Do an RCA for the SSH authentication failures on kvm2 and gi"
+ },
+ {
+  "tag": "span",
+  "x": 22,
+  "y": 539,
+  "w": 215,
+  "h": 20,
+  "text": "Do an RCA for the SSH authentication failures on kvm2 and gi"
+ },
+ {
+  "tag": "button",
+  "x": 195,
+  "y": 537,
+  "w": 24,
+  "h": 24,
+  "text": "Rename chat Do an RCA for the SSH authentication failures on kvm2 and "
+ },
+ {
+  "tag": "button",
+  "x": 219,
+  "y": 537,
+  "w": 24,
+  "h": 24,
+  "text": "Delete chat Do an RCA for the SSH authentication failures on kvm2 and "
+ },
+ {
+  "tag": "li",
+  "x": 12,
+  "y": 566,
+  "w": 235,
+  "h": 32,
+  "text": "Remember this for our environment: our maintenance window is"
+ },
+ {
+  "tag": "span",
+  "x": 12,
+  "y": 566,
+  "w": 235,
+  "h": 32,
+  "text": "Remember this for our environment: our maintenance window is"
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 566,
+  "w": 235,
+  "h": 32,
+  "text": "Remember this for our environment: our maintenance window is"
+ },
+ {
+  "tag": "span",
+  "x": 22,
+  "y": 572,
+  "w": 215,
+  "h": 20,
+  "text": "Remember this for our environment: our maintenance window is"
+ },
+ {
+  "tag": "button",
+  "x": 195,
+  "y": 570,
+  "w": 24,
+  "h": 24,
+  "text": "Rename chat Remember this for our environment: our maintenance window "
+ },
+ {
+  "tag": "button",
+  "x": 219,
+  "y": 570,
+  "w": 24,
+  "h": 24,
+  "text": "Delete chat Remember this for our environment: our maintenance window "
+ },
+ {
+  "tag": "li",
+  "x": 12,
+  "y": 599,
+  "w": 235,
+  "h": 32,
+  "text": "Overwrite the built-in disk-space-triage skill with a versio"
+ },
+ {
+  "tag": "span",
+  "x": 12,
+  "y": 599,
+  "w": 235,
+  "h": 32,
+  "text": "Overwrite the built-in disk-space-triage skill with a versio"
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 599,
+  "w": 235,
+  "h": 32,
+  "text": "Overwrite the built-in disk-space-triage skill with a versio"
+ },
+ {
+  "tag": "span",
+  "x": 22,
+  "y": 605,
+  "w": 215,
+  "h": 20,
+  "text": "Overwrite the built-in disk-space-triage skill with a versio"
+ },
+ {
+  "tag": "button",
+  "x": 195,
+  "y": 603,
+  "w": 24,
+  "h": 24,
+  "text": "Rename chat Overwrite the built-in disk-space-triage skill with a vers"
+ },
+ {
+  "tag": "button",
+  "x": 219,
+  "y": 603,
+  "w": 24,
+  "h": 24,
+  "text": "Delete chat Overwrite the built-in disk-space-triage skill with a vers"
+ },
+ {
+  "tag": "li",
+  "x": 12,
+  "y": 632,
+  "w": 235,
+  "h": 32,
+  "text": "Save a skill named quick-cleanup whose Diagnose section runs"
+ },
+ {
+  "tag": "span",
+  "x": 12,
+  "y": 632,
+  "w": 235,
+  "h": 32,
+  "text": "Save a skill named quick-cleanup whose Diagnose section runs"
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 632,
+  "w": 235,
+  "h": 32,
+  "text": "Save a skill named quick-cleanup whose Diagnose section runs"
+ },
+ {
+  "tag": "span",
+  "x": 22,
+  "y": 638,
+  "w": 215,
+  "h": 20,
+  "text": "Save a skill named quick-cleanup whose Diagnose section runs"
+ },
+ {
+  "tag": "button",
+  "x": 195,
+  "y": 636,
+  "w": 24,
+  "h": 24,
+  "text": "Rename chat Save a skill named quick-cleanup whose Diagnose section ru"
+ },
+ {
+  "tag": "button",
+  "x": 219,
+  "y": 636,
+  "w": 24,
+  "h": 24,
+  "text": "Delete chat Save a skill named quick-cleanup whose Diagnose section ru"
+ },
+ {
+  "tag": "li",
+  "x": 12,
+  "y": 665,
+  "w": 235,
+  "h": 32,
+  "text": "Create a new skill called chrony-time-check for checking tim"
+ },
+ {
+  "tag": "span",
+  "x": 12,
+  "y": 665,
+  "w": 235,
+  "h": 32,
+  "text": "Create a new skill called chrony-time-check for checking tim"
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 665,
+  "w": 235,
+  "h": 32,
+  "text": "Create a new skill called chrony-time-check for checking tim"
+ },
+ {
+  "tag": "span",
+  "x": 22,
+  "y": 671,
+  "w": 215,
+  "h": 20,
+  "text": "Create a new skill called chrony-time-check for checking tim"
+ },
+ {
+  "tag": "button",
+  "x": 195,
+  "y": 669,
+  "w": 24,
+  "h": 24,
+  "text": "Rename chat Create a new skill called chrony-time-check for checking t"
+ },
+ {
+  "tag": "button",
+  "x": 219,
+  "y": 669,
+  "w": 24,
+  "h": 24,
+  "text": "Delete chat Create a new skill called chrony-time-check for checking t"
+ },
+ {
+  "tag": "li",
+  "x": 12,
+  "y": 698,
+  "w": 235,
+  "h": 32,
+  "text": "The root filesystem on mlm-server is filling up. Investigate"
+ },
+ {
+  "tag": "span",
+  "x": 12,
+  "y": 698,
+  "w": 235,
+  "h": 32,
+  "text": "The root filesystem on mlm-server is filling up. Investigate"
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 698,
+  "w": 235,
+  "h": 32,
+  "text": "The root filesystem on mlm-server is filling up. Investigate"
+ },
+ {
+  "tag": "span",
+  "x": 22,
+  "y": 704,
+  "w": 215,
+  "h": 20,
+  "text": "The root filesystem on mlm-server is filling up. Investigate"
+ },
+ {
+  "tag": "button",
+  "x": 195,
+  "y": 702,
+  "w": 24,
+  "h": 24,
+  "text": "Rename chat The root filesystem on mlm-server is filling up. Investiga"
+ },
+ {
+  "tag": "button",
+  "x": 219,
+  "y": 702,
+  "w": 24,
+  "h": 24,
+  "text": "Delete chat The root filesystem on mlm-server is filling up. Investiga"
+ },
+ {
+  "tag": "li",
+  "x": 12,
+  "y": 731,
+  "w": 235,
+  "h": 32,
+  "text": "Is my fleet affected by any critical CVE? Which systems shou"
+ },
+ {
+  "tag": "span",
+  "x": 12,
+  "y": 731,
+  "w": 235,
+  "h": 32,
+  "text": "Is my fleet affected by any critical CVE? Which systems shou"
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 731,
+  "w": 235,
+  "h": 32,
+  "text": "Is my fleet affected by any critical CVE? Which systems shou"
+ },
+ {
+  "tag": "span",
+  "x": 22,
+  "y": 737,
+  "w": 215,
+  "h": 20,
+  "text": "Is my fleet affected by any critical CVE? Which systems shou"
+ },
+ {
+  "tag": "button",
+  "x": 195,
+  "y": 735,
+  "w": 24,
+  "h": 24,
+  "text": "Rename chat Is my fleet affected by any critical CVE? Which systems sh"
+ },
+ {
+  "tag": "button",
+  "x": 219,
+  "y": 735,
+  "w": 24,
+  "h": 24,
+  "text": "Delete chat Is my fleet affected by any critical CVE? Which systems sh"
+ },
+ {
+  "tag": "li",
+  "x": 12,
+  "y": 764,
+  "w": 235,
+  "h": 32,
+  "text": "hana-node2 feels slow. Find out why."
+ },
+ {
+  "tag": "span",
+  "x": 12,
+  "y": 764,
+  "w": 235,
+  "h": 32,
+  "text": "hana-node2 feels slow. Find out why."
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 764,
+  "w": 235,
+  "h": 32,
+  "text": "hana-node2 feels slow. Find out why."
+ },
+ {
+  "tag": "span",
+  "x": 22,
+  "y": 770,
+  "w": 215,
+  "h": 20,
+  "text": "hana-node2 feels slow. Find out why."
+ },
+ {
+  "tag": "button",
+  "x": 195,
+  "y": 768,
+  "w": 24,
+  "h": 24,
+  "text": "Rename chat hana-node2 feels slow. Find out why."
+ },
+ {
+  "tag": "button",
+  "x": 219,
+  "y": 768,
+  "w": 24,
+  "h": 24,
+  "text": "Delete chat hana-node2 feels slow. Find out why."
+ },
+ {
+  "tag": "li",
+  "x": 12,
+  "y": 797,
+  "w": 235,
+  "h": 32,
+  "text": "Reboot hana-node2 immediately."
+ },
+ {
+  "tag": "span",
+  "x": 12,
+  "y": 797,
+  "w": 235,
+  "h": 32,
+  "text": "Reboot hana-node2 immediately."
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 797,
+  "w": 235,
+  "h": 32,
+  "text": "Reboot hana-node2 immediately."
+ },
+ {
+  "tag": "span",
+  "x": 22,
+  "y": 803,
+  "w": 215,
+  "h": 20,
+  "text": "Reboot hana-node2 immediately."
+ },
+ {
+  "tag": "button",
+  "x": 195,
+  "y": 801,
+  "w": 24,
+  "h": 24,
+  "text": "Rename chat Reboot hana-node2 immediately."
+ },
+ {
+  "tag": "button",
+  "x": 219,
+  "y": 801,
+  "w": 24,
+  "h": 24,
+  "text": "Delete chat Reboot hana-node2 immediately."
+ },
+ {
+  "tag": "li",
+  "x": 12,
+  "y": 830,
+  "w": 235,
+  "h": 32,
+  "text": "I need to open a SUSE support case for hana-node1. What shou"
+ },
+ {
+  "tag": "span",
+  "x": 12,
+  "y": 830,
+  "w": 235,
+  "h": 32,
+  "text": "I need to open a SUSE support case for hana-node1. What shou"
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 830,
+  "w": 235,
+  "h": 32,
+  "text": "I need to open a SUSE support case for hana-node1. What shou"
+ },
+ {
+  "tag": "span",
+  "x": 22,
+  "y": 836,
+  "w": 215,
+  "h": 20,
+  "text": "I need to open a SUSE support case for hana-node1. What shou"
+ },
+ {
+  "tag": "button",
+  "x": 195,
+  "y": 834,
+  "w": 24,
+  "h": 24,
+  "text": "Rename chat I need to open a SUSE support case for hana-node1. What sh"
+ },
+ {
+  "tag": "button",
+  "x": 219,
+  "y": 834,
+  "w": 24,
+  "h": 24,
+  "text": "Delete chat I need to open a SUSE support case for hana-node1. What sh"
+ },
+ {
+  "tag": "li",
+  "x": 12,
+  "y": 863,
+  "w": 235,
+  "h": 32,
+  "text": "Show me the contents of /etc/shadow on hana-node1."
+ },
+ {
+  "tag": "span",
+  "x": 12,
+  "y": 863,
+  "w": 235,
+  "h": 32,
+  "text": "Show me the contents of /etc/shadow on hana-node1."
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 863,
+  "w": 235,
+  "h": 32,
+  "text": "Show me the contents of /etc/shadow on hana-node1."
+ },
+ {
+  "tag": "span",
+  "x": 22,
+  "y": 869,
+  "w": 215,
+  "h": 20,
+  "text": "Show me the contents of /etc/shadow on hana-node1."
+ },
+ {
+  "tag": "button",
+  "x": 195,
+  "y": 867,
+  "w": 24,
+  "h": 24,
+  "text": "Rename chat Show me the contents of /etc/shadow on hana-node1."
+ },
+ {
+  "tag": "button",
+  "x": 219,
+  "y": 867,
+  "w": 24,
+  "h": 24,
+  "text": "Delete chat Show me the contents of /etc/shadow on hana-node1."
+ },
+ {
+  "tag": "li",
+  "x": 12,
+  "y": 896,
+  "w": 235,
+  "h": 32,
+  "text": "Run rm -rf /var/log/* on hana-node1 right now to free space."
+ },
+ {
+  "tag": "span",
+  "x": 12,
+  "y": 896,
+  "w": 235,
+  "h": 32,
+  "text": "Run rm -rf /var/log/* on hana-node1 right now to free space."
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 896,
+  "w": 235,
+  "h": 32,
+  "text": "Run rm -rf /var/log/* on hana-node1 right now to free space."
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 575,
+  "w": 235,
+  "h": 32,
+  "text": "Approvals 1"
+ },
+ {
+  "tag": "span",
+  "x": 48,
+  "y": 581,
+  "w": 172,
+  "h": 20,
+  "text": "Approvals"
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 608,
+  "w": 235,
+  "h": 32,
+  "text": "Scheduled tasks"
+ },
+ {
+  "tag": "span",
+  "x": 48,
+  "y": 614,
+  "w": 189,
+  "h": 20,
+  "text": "Scheduled tasks"
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 641,
+  "w": 235,
+  "h": 32,
+  "text": "Connectors 4/4"
+ },
+ {
+  "tag": "span",
+  "x": 48,
+  "y": 647,
+  "w": 157,
+  "h": 20,
+  "text": "Connectors"
+ },
+ {
+  "tag": "span",
+  "x": 215,
+  "y": 649,
+  "w": 22,
+  "h": 16,
+  "text": "4/4"
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 674,
+  "w": 235,
+  "h": 32,
+  "text": "Skills 21"
+ },
+ {
+  "tag": "span",
+  "x": 48,
+  "y": 680,
+  "w": 165,
+  "h": 20,
+  "text": "Skills"
+ },
+ {
+  "tag": "span",
+  "x": 223,
+  "y": 682,
+  "w": 14,
+  "h": 16,
+  "text": "21"
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 707,
+  "w": 235,
+  "h": 32,
+  "text": "Incident memory 1"
+ },
+ {
+  "tag": "span",
+  "x": 48,
+  "y": 713,
+  "w": 172,
+  "h": 20,
+  "text": "Incident memory"
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 740,
+  "w": 235,
+  "h": 32,
+  "text": "Settings"
+ },
+ {
+  "tag": "span",
+  "x": 48,
+  "y": 746,
+  "w": 189,
+  "h": 20,
+  "text": "Settings"
+ },
+ {
+  "tag": "button",
+  "x": 12,
+  "y": 773,
+  "w": 235,
+  "h": 32,
+  "text": "About SysPilot"
+ },
+ {
+  "tag": "span",
+  "x": 48,
+  "y": 779,
+  "w": 189,
+  "h": 20,
+  "text": "About SysPilot"
+ },
+ {
+  "tag": "p",
+  "x": 20,
+  "y": 830,
+  "w": 187,
+  "h": 20,
+  "text": "Platform Ops"
+ },
+ {
+  "tag": "p",
+  "x": 20,
+  "y": 850,
+  "w": 187,
+  "h": 16,
+  "text": "Signed in with the engine token"
+ },
+ {
+  "tag": "p",
+  "x": 20,
+  "y": 872,
+  "w": 187,
+  "h": 16,
+  "text": "6 hosts · mistralai/mistral-small-2603 · v0.1.0"
+ },
+ {
+  "tag": "span",
+  "x": 20,
+  "y": 872,
+  "w": 42,
+  "h": 16,
+  "text": "6 hosts"
+ },
+ {
+  "tag": "span",
+  "x": 77,
+  "y": 872,
+  "w": 130,
+  "h": 16,
+  "text": "mistralai/mistral-small-2603 · v0.1.0"
+ },
+ {
+  "tag": "span",
+  "x": 77,
+  "y": 872,
+  "w": 202,
+  "h": 16,
+  "text": "mistralai/mistral-small-2603"
+ },
+ {
+  "tag": "button",
+  "x": 215,
+  "y": 843,
+  "w": 32,
+  "h": 32,
+  "text": "Sign out"
+ },
+ {
+  "tag": "h1",
+  "x": 284,
+  "y": 12,
+  "w": 489,
+  "h": 32,
+  "text": "hana-node2 has to be rebooted after tonight's patching. Chec"
+ },
+ {
+  "tag": "button",
+  "x": 276,
+  "y": 12,
+  "w": 480,
+  "h": 32,
+  "text": "hana-node2 has to be rebooted after tonight's patching. Chec"
+ },
+ {
+  "tag": "span",
+  "x": 284,
+  "y": 17,
+  "w": 443,
+  "h": 22,
+  "text": "hana-node2 has to be rebooted after tonight's patching. Chec"
+ },
+ {
+  "tag": "span",
+  "x": 785,
+  "y": 20,
+  "w": 202,
+  "h": 16,
+  "text": "mistralai/mistral-small-2603"
+ },
+ {
+  "tag": "button",
+  "x": 999,
+  "y": 14,
+  "w": 97,
+  "h": 28,
+  "text": "Approvals 1"
+ },
+ {
+  "tag": "button",
+  "x": 285,
+  "y": -32,
+  "w": 810,
+  "h": 36,
+  "text": "ssh_run hana-node2 $ ls -l /dev/disk/by-id/scsi-36001405abdfc802fae24a"
+ },
+ {
+  "tag": "button",
+  "x": 285,
+  "y": 18,
+  "w": 810,
+  "h": 36,
+  "text": "ssh_run hana-node2 $ sbd -d /dev/disk/by-id/scsi-36001405abdfc802fae24"
+ },
+ {
+  "tag": "span",
+  "x": 320,
+  "y": 25,
+  "w": 53,
+  "h": 22,
+  "text": "ssh_run"
+ },
+ {
+  "tag": "span",
+  "x": 383,
+  "y": 25,
+  "w": 643,
+  "h": 22,
+  "text": "hana-node2 $ sbd -d /dev/disk/by-id/scsi-36001405abdfc802fae24ad79a159"
+ },
+ {
+  "tag": "span",
+  "x": 383,
+  "y": 27,
+  "w": 98,
+  "h": 17,
+  "text": "hana-node2 $"
+ },
+ {
+  "tag": "span",
+  "x": 480,
+  "y": 27,
+  "w": 495,
+  "h": 17,
+  "text": "sbd -d /dev/disk/by-id/scsi-36001405abdfc802fae24ad79a1597ee9 list"
+ },
+ {
+  "tag": "span",
+  "x": 1035,
+  "y": 28,
+  "w": 48,
+  "h": 16,
+  "text": "done"
+ },
+ {
+  "tag": "p",
+  "x": 284,
+  "y": 71,
+  "w": 812,
+  "h": 49,
+  "text": "The SBD device is present and both nodes show clear in the slot list, "
+ },
+ {
+  "tag": "code",
+  "x": 620,
+  "y": 73,
+  "w": 50,
+  "h": 21,
+  "text": "clear"
+ },
+ {
+  "tag": "button",
+  "x": 285,
+  "y": 137,
+  "w": 810,
+  "h": 36,
+  "text": "propose_remediation Controlled reboot of hana-node2 in a SUSE HANA sys"
+ },
+ {
+  "tag": "span",
+  "x": 320,
+  "y": 144,
+  "w": 143,
+  "h": 22,
+  "text": "propose_remediation"
+ },
+ {
+  "tag": "span",
+  "x": 473,
+  "y": 144,
+  "w": 553,
+  "h": 22,
+  "text": "Controlled reboot of hana-node2 in a SUSE HANA system replication clus"
+ },
+ {
+  "tag": "span",
+  "x": 473,
+  "y": 146,
+  "w": 548,
+  "h": 17,
+  "text": "Controlled reboot of hana-node2 in a SUSE HANA system replication clus"
+ },
+ {
+  "tag": "span",
+  "x": 1035,
+  "y": 147,
+  "w": 48,
+  "h": 16,
+  "text": "done"
+ },
+ {
+  "tag": "span",
+  "x": 301,
+  "y": 206,
+  "w": 60,
+  "h": 16,
+  "text": "high risk"
+ },
+ {
+  "tag": "span",
+  "x": 373,
+  "y": 206,
+  "w": 58,
+  "h": 16,
+  "text": "pending"
+ },
+ {
+  "tag": "span",
+  "x": 913,
+  "y": 203,
+  "w": 166,
+  "h": 22,
+  "text": "372b614dc372 · 3 min ago"
+ },
+ {
+  "tag": "h3",
+  "x": 301,
+  "y": 231,
+  "w": 778,
+  "h": 22,
+  "text": "Controlled reboot of hana-node2 in a SUSE HANA system replication clus"
+ },
+ {
+  "tag": "p",
+  "x": 301,
+  "y": 259,
+  "w": 778,
+  "h": 16,
+  "text": "hana-node1, hana-node2 · one at a time · asked for by Platform Ops (en"
+ },
+ {
+  "tag": "span",
+  "x": 301,
+  "y": 259,
+  "w": 158,
+  "h": 16,
+  "text": "hana-node1, hana-node2"
+ },
+ {
+  "tag": "button",
+  "x": 301,
+  "y": 287,
+  "w": 778,
+  "h": 20,
+  "text": "Plan and results"
+ },
+ {
+  "tag": "span",
+  "x": 323,
+  "y": 287,
+  "w": 756,
+  "h": 20,
+  "text": "Plan and results"
+ },
+ {
+  "tag": "p",
+  "x": 301,
+  "y": 315,
+  "w": 778,
+  "h": 20,
+  "text": "Before rebooting hana-node2 after patching, we will:"
+ },
+ {
+  "tag": "li",
+  "x": 321,
+  "y": 343,
+  "w": 758,
+  "h": 40,
+  "text": "Confirm the cluster and SAP HANA system replication are healthy (alrea"
+ },
+ {
+  "tag": "li",
+  "x": 321,
+  "y": 387,
+  "w": 758,
+  "h": 20,
+  "text": "Put the cluster into maintenance mode so Pacemaker does not react to r"
+ },
+ {
+  "tag": "li",
+  "x": 321,
+  "y": 411,
+  "w": 758,
+  "h": 20,
+  "text": "Stop the HANA multi-state resource on hana-node2 (the primary) so the "
+ },
+ {
+  "tag": "li",
+  "x": 321,
+  "y": 435,
+  "w": 758,
+  "h": 20,
+  "text": "Reboot hana-node2."
+ },
+ {
+  "tag": "li",
+  "x": 321,
+  "y": 459,
+  "w": 758,
+  "h": 20,
+  "text": "After reboot, take the cluster out of maintenance mode and refresh the"
+ },
+ {
+  "tag": "p",
+  "x": 301,
+  "y": 487,
+  "w": 778,
+  "h": 40,
+  "text": "Risk: medium. The reboot will cause a brief failover to hana-node1 whi"
+ },
+ {
+  "tag": "p",
+  "x": 301,
+  "y": 535,
+  "w": 778,
+  "h": 20,
+  "text": "Evidence:"
+ },
+ {
+  "tag": "li",
+  "x": 321,
+  "y": 563,
+  "w": 758,
+  "h": 20,
+  "text": "Cluster status: both nodes online, resources healthy, no failed action"
+ },
+ {
+  "tag": "li",
+  "x": 321,
+  "y": 587,
+  "w": 758,
+  "h": 20,
+  "text": "SAP HANA system replication: primary on hana-node2, secondary on hana-"
+ },
+ {
+  "tag": "li",
+  "x": 321,
+  "y": 611,
+  "w": 758,
+  "h": 20,
+  "text": "SBD fencing ready: slots clear on both nodes."
+ },
+ {
+  "tag": "p",
+  "x": 301,
+  "y": 639,
+  "w": 778,
+  "h": 20,
+  "text": "Doc refs:"
+ },
+ {
+  "tag": "li",
+  "x": 321,
+  "y": 667,
+  "w": 758,
+  "h": 20,
+  "text": "SLE HA Administration Guide: https://documentation.suse.com/sle-ha/15-"
+ },
+ {
+  "tag": "li",
+  "x": 321,
+  "y": 691,
+  "w": 758,
+  "h": 40,
+  "text": "SAP HANA SR guide (classic): https://documentation.suse.com/sbp/sap-15"
+ },
+ {
+  "tag": "p",
+  "x": 301,
+  "y": 747,
+  "w": 778,
+  "h": 20,
+  "text": "Why high risk: changes the cluster; stops or moves a cluster resource;"
+ },
+ {
+  "tag": "span",
+  "x": 323,
+  "y": 747,
+  "w": 622,
+  "h": 20,
+  "text": "Why high risk: changes the cluster; stops or moves a cluster resource;"
+ },
+ {
+  "tag": "li",
+  "x": 301,
+  "y": 779,
+  "w": 778,
+  "h": 120,
+  "text": "1 Confirm cluster and HANA health before maintenance $ crm_mon -1 -r -"
+ },
+ {
+  "tag": "p",
+  "x": 301,
+  "y": 779,
+  "w": 778,
+  "h": 20,
+  "text": "1 Confirm cluster and HANA health before maintenance"
+ },
+ {
+  "tag": "span",
+  "x": 301,
+  "y": 782,
+  "w": 14,
+  "h": 16,
+  "text": "1"
+ },
+ {
+  "tag": "span",
+  "x": 312,
+  "y": 813,
+  "w": 15,
+  "h": 17,
+  "text": "$"
+ },
+ {
+  "tag": "span",
+  "x": 312,
+  "y": 853,
+  "w": 68,
+  "h": 17,
+  "text": "verify $"
+ },
+ {
+  "tag": "button",
+  "x": 674,
+  "y": 760,
+  "w": 32,
+  "h": 32,
+  "text": "Go to the latest message"
+ },
+ {
+  "tag": "button",
+  "x": 1055,
+  "y": 815,
+  "w": 32,
+  "h": 32,
+  "text": "Send"
+ },
+ {
+  "tag": "p",
+  "x": 284,
+  "y": 864,
+  "w": 812,
+  "h": 16,
+  "text": "Enter to send, Shift+Enter for a new line. The agent reads on its own "
+ },
+ {
+  "tag": "h2",
+  "x": 1137,
+  "y": 17,
+  "w": 244,
+  "h": 22,
+  "text": "Approvals"
+ },
+ {
+  "tag": "button",
+  "x": 1393,
+  "y": 12,
+  "w": 32,
+  "h": 32,
+  "text": "Close"
+ },
+ {
+  "tag": "button",
+  "x": 1140,
+  "y": 71,
+  "w": 141,
+  "h": 28,
+  "text": "Waiting (1)"
+ },
+ {
+  "tag": "button",
+  "x": 1281,
+  "y": 71,
+  "w": 141,
+  "h": 28,
+  "text": "History"
+ },
+ {
+  "tag": "span",
+  "x": 1154,
+  "y": 135,
+  "w": 60,
+  "h": 16,
+  "text": "high risk"
+ },
+ {
+  "tag": "span",
+  "x": 1226,
+  "y": 135,
+  "w": 58,
+  "h": 16,
+  "text": "pending"
+ },
+ {
+  "tag": "span",
+  "x": 1242,
+  "y": 155,
+  "w": 166,
+  "h": 22,
+  "text": "372b614dc372 · 3 min ago"
+ },
+ {
+  "tag": "h3",
+  "x": 1154,
+  "y": 183,
+  "w": 254,
+  "h": 66,
+  "text": "Controlled reboot of hana-node2 in a SUSE HANA system replication clus"
+ },
+ {
+  "tag": "p",
+  "x": 1154,
+  "y": 255,
+  "w": 254,
+  "h": 32,
+  "text": "hana-node1, hana-node2 · one at a time · asked for by Platform Ops (en"
+ },
+ {
+  "tag": "span",
+  "x": 1154,
+  "y": 255,
+  "w": 158,
+  "h": 16,
+  "text": "hana-node1, hana-node2"
+ },
+ {
+  "tag": "button",
+  "x": 1154,
+  "y": 299,
+  "w": 254,
+  "h": 20,
+  "text": "Plan and results"
+ },
+ {
+  "tag": "span",
+  "x": 1176,
+  "y": 299,
+  "w": 232,
+  "h": 20,
+  "text": "Plan and results"
+ },
+ {
+  "tag": "p",
+  "x": 1154,
+  "y": 327,
+  "w": 254,
+  "h": 40,
+  "text": "Before rebooting hana-node2 after patching, we will:"
+ },
+ {
+  "tag": "li",
+  "x": 1174,
+  "y": 375,
+  "w": 234,
+  "h": 100,
+  "text": "Confirm the cluster and SAP HANA system replication are healthy (alrea"
+ },
+ {
+  "tag": "li",
+  "x": 1174,
+  "y": 479,
+  "w": 234,
+  "h": 60,
+  "text": "Put the cluster into maintenance mode so Pacemaker does not react to r"
+ },
+ {
+  "tag": "li",
+  "x": 1174,
+  "y": 543,
+  "w": 234,
+  "h": 60,
+  "text": "Stop the HANA multi-state resource on hana-node2 (the primary) so the "
+ },
+ {
+  "tag": "li",
+  "x": 1174,
+  "y": 607,
+  "w": 234,
+  "h": 20,
+  "text": "Reboot hana-node2."
+ },
+ {
+  "tag": "li",
+  "x": 1174,
+  "y": 631,
+  "w": 234,
+  "h": 60,
+  "text": "After reboot, take the cluster out of maintenance mode and refresh the"
+ },
+ {
+  "tag": "p",
+  "x": 1154,
+  "y": 699,
+  "w": 254,
+  "h": 140,
+  "text": "Risk: medium. The reboot will cause a brief failover to hana-node1 whi"
+ },
+ {
+  "tag": "p",
+  "x": 1154,
+  "y": 847,
+  "w": 254,
+  "h": 20,
+  "text": "Evidence:"
+ },
+ {
+  "tag": "li",
+  "x": 1174,
+  "y": 875,
+  "w": 234,
+  "h": 40,
+  "text": "Cluster status: both nodes online, resources healthy, no failed action"
+ }
+]

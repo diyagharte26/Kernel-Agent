@@ -1,26 +1,21 @@
 import { create } from "zustand";
-import { ApiError, api, auth, endSession, hold, release, renew, streamChat, type Approval, type ChatEvent, type Me, type Session, type SessionDetail, type SignedIn, type Status, type User } from "./api";
+import { ApiError, api, auth, streamChat, type Approval, type ChatEvent, type Me, type ProfileSummary, type Profiles, type Session, type SessionDetail, type Status } from "./api";
 import { setTheme, themeOf } from "./theme";
 import { eventTone, isActive, itemsFrom, resolveTool, turnStats, workingLabel, type Item } from "./format";
 
 const local = {
   get: (key: string) => { try { return localStorage.getItem(key) || ""; } catch { return ""; } },
-  set: (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* private mode */ } },
+  set: (key: string, value: string) => { try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch { /* private mode */ } },
 };
 
-/* What stays for the tab only: the engine token. It is the key to the whole engine, so it is never written where it
-   outlives the tab. An account leaves nothing here at all: its refresh token is in a cookie scripts cannot read. */
-const tab = {
-  get: (key: string) => { try { return sessionStorage.getItem(key) || ""; } catch { return ""; } },
-  set: (key: string, value: string) => { try { if (value) sessionStorage.setItem(key, value); else sessionStorage.removeItem(key); } catch { /* private mode */ } },
-};
+/* Where this browser keeps the local token. KernelAgent listens on this machine only, for one person. */
+export const TOKEN_KEY = "kernelagent.token";
 
-export type Screen = "loading" | "welcome" | "signin" | "setup" | "app";
-export type SettingsTab = "appearance" | "security" | "model" | "hosts" | "mcp" | "channels" | "skills" | "incidents" | "notes" | "kb"
-  | "members" | "organisation" | "audit" | "installation";
+/* `about` is the introduction to KernelAgent; `token` asks for the local token when there is none, or it was refused. */
+export type Screen = "loading" | "token" | "setup" | "app" | "about";
+export type SettingsTab = "appearance" | "profiles" | "model" | "hosts" | "mcp" | "channels" | "skills" | "incidents" | "notes" | "kb"
+  | "general" | "audit";
 export type Page = { name: "chat" } | { name: "schedules" } | { name: "settings"; tab: SettingsTab };
-/* A link the engine mailed (or an administrator passed on). Its secret is in the fragment, which is never sent to a server. */
-export interface MailLink { kind: "register" | "verify" | "email" | "reset" | "invite"; secret: string }
 export interface Toast { id: number; text: string; bad?: boolean }
 export interface Ask {
   title: string; body?: string; confirm: string; danger?: boolean;
@@ -29,20 +24,17 @@ export interface Ask {
 }
 
 interface State {
-  signedIn: boolean;
-  operator: string;          // the name recorded with decisions made with the engine token
-  user: User | null;         // the account that is signed in; null with the engine token
-  permissions: string[];     // what to offer. The engine decides on every request, whatever is shown here
-  platformAdmin: boolean;
-  organisation: string;
-  link: MailLink | null;
-  proof: string;             // the engine token from a sign-in link: lets this visitor create an account without typing it
+  connected: boolean;        // the engine accepted the token
+  refused: boolean;          // a token was tried and not accepted
+  me: Me | null;             // your name and preferences
   screen: Screen;
   status: Status | null;
   page: Page;
   sessions: Session[];
   current: string | null;
   title: string;
+  profile: string;           // the role of the open chat, or the one picked for the next new chat; "" for none
+  profiles: ProfileSummary[];
   items: Item[];
   rendered: number;          // how many stored messages the transcript already shows
   streaming: boolean;
@@ -60,21 +52,20 @@ interface State {
   boot: () => Promise<void>;
   followHash: () => boolean;
   arrive: () => Promise<void>;
-  connect: (token: string, operator: string) => Promise<void>;
-  signIn: (result: SignedIn) => Promise<void>;
-  loadUser: () => Promise<void>;
-  setUser: (user: User) => void;
+  connect: (token: string) => Promise<void>;
+  loadMe: () => Promise<void>;
+  setMe: (me: Me) => void;
   enter: () => void;
-  dropProof: () => void;
   forget: () => void;
-  setOperator: (name: string) => void;
   go: (screen: Screen) => void;
   finishIntro: () => void;
   open: (page: Page) => void;
   loadStatus: () => Promise<Status>;
+  loadProfiles: () => Promise<void>;
   loadSessions: () => Promise<void>;
   openSession: (id: string) => Promise<void>;
-  newChat: () => void;
+  newChat: (profile?: string) => void;
+  setProfile: (name: string) => Promise<void>;
   deleteSession: (id: string) => Promise<void>;
   renameSession: (id: string, title: string) => Promise<void>;
   send: (text: string, replaceFrom?: number) => Promise<void>;
@@ -91,8 +82,7 @@ interface State {
   confirm: (ask: Omit<Ask, "resolve">) => Promise<string | null>;
 }
 
-const LINKS = ["register", "verify", "email", "reset", "invite"] as const;
-let target: { chat?: string; plan?: string } | null = null;      // what a notification pointed at, opened after signing in
+let target: { chat?: string; plan?: string } | null = null;      // what a notification pointed at, opened once connected
 let abort: AbortController | null = null;
 let pollTimer: ReturnType<typeof setTimeout> | undefined;
 let syncTimers: ReturnType<typeof setTimeout>[] = [];
@@ -159,20 +149,17 @@ export const useStore = create<State>((set, get) => {
   };
 
   return {
-    signedIn: false,
-    operator: local.get("syspilot.operator"),
-    user: null,
-    permissions: [],
-    platformAdmin: false,
-    organisation: "",
-    link: null,
-    proof: "",
+    connected: false,
+    refused: false,
+    me: null,
     screen: "loading",
     status: null,
     page: { name: "chat" },
     sessions: [],
     current: null,
     title: "New chat",
+    profile: "",
+    profiles: [],
     items: [],
     rendered: 0,
     streaming: false,
@@ -183,150 +170,113 @@ export const useStore = create<State>((set, get) => {
     focus: null,
     panelOpen: false,
     navOpen: false,
-    sideCollapsed: local.get("syspilot.side") === "collapsed",
+    sideCollapsed: local.get("kernelagent.side") === "collapsed",
     toasts: [],
     ask: null,
 
     set: (patch) => set(patch),
     toggleSide: () => set((s) => {
-      local.set("syspilot.side", s.sideCollapsed ? "open" : "collapsed");
+      local.set("kernelagent.side", s.sideCollapsed ? "open" : "collapsed");
       return { sideCollapsed: !s.sideCollapsed };
     }),
 
-    /* What came with the address: the engine token of a sign-in link, the secret of a mailed link, or the chat or plan
-       a notification is about. It is taken out of the address bar at once. */
+    /* What came with the address: the local token of the link `kernelagent open` prints, or the chat or plan a
+       notification is about. It is taken out of the address bar at once, so the token is not left in the history. */
     followHash: () => {
       const hash = new URLSearchParams(location.hash.slice(1));
-      const kind = LINKS.find((name) => hash.get(name));
-      const token = hash.get("token"), chat = hash.get("chat"), plan = hash.get("plan");
-      if (!kind && !token && !chat && !plan) return false;
+      const token = hash.get("token")?.trim(), chat = hash.get("chat"), plan = hash.get("plan");
+      if (!token && !chat && !plan) return false;
       history.replaceState(null, "", location.pathname + location.search);
-      if (kind) set({ link: { kind, secret: hash.get(kind)! }, screen: "signin" });
-      if (token) { tab.set("syspilot.proof", token); set({ proof: token }); }
+      if (token) local.set(TOKEN_KEY, token);
       if (chat || plan) target = { chat: chat || undefined, plan: plan || undefined };
       return true;
     },
 
-    /* Decide where a visitor starts: the introduction, the sign-in page, setup, or the app. A session is continued
-       through its cookie, or with the engine token this tab was signed in with. */
+    /* Connect with the stored token, or ask for one. */
     boot: async () => {
-      local.set("syspilot.token", "");          // earlier versions kept the token here
       get().followHash();
-      set({ proof: tab.get("syspilot.proof") });
-      auth.operator = get().operator;
-      auth.onRenewed = ({ user }) => get().setUser(user);
       auth.onUnauthorized = () => {
-        release();
-        tab.set("syspilot.engine", "");
+        local.set(TOKEN_KEY, "");
+        auth.token = "";
         clearTimeout(pollTimer);
-        if (get().signedIn) get().toast("Your session has ended. Sign in again");
-        set({ signedIn: false, user: null, permissions: [], platformAdmin: false, screen: "signin" });
+        abort?.abort();
+        set({ connected: false, refused: true, screen: "token" });
       };
-      if (get().link) return;
-      const engineToken = tab.get("syspilot.engine");
+      auth.token = local.get(TOKEN_KEY);
+      if (!auth.token) return set({ screen: "token" });
       try {
-        if (engineToken) auth.token = engineToken;
-        else if (!await renew()) return set({ screen: local.get("syspilot.intro") || get().proof ? "signin" : "welcome" });
         await get().arrive();
         get().enter();
       } catch (err) {
-        if ((err as ApiError).status !== 401) get().toast((err as Error).message, true);
-        set({ screen: "signin" });
+        if ((err as ApiError).status !== 401) {
+          get().toast((err as Error).message, true);
+          set({ screen: "token" });
+        }
       }
     },
 
-    /* Signed in: load what the app shows first. */
+    /* Connected: load what the app shows first. */
     arrive: async () => {
-      const [status] = await Promise.all([api<Status>("/api/status"), get().loadUser()]);
-      set({ status, signedIn: true });
+      const [status] = await Promise.all([api<Status>("/api/status"), get().loadMe()]);
+      set({ status, connected: true, refused: false });
       void get().loadSessions().catch(() => {});
+      void get().loadProfiles().catch(() => {});
       void get().pollApprovals();
     },
 
-    /* After signing in: the guided setup while nothing is connected and this person may connect it, the app otherwise. */
+    /* The guided setup while nothing is connected yet, the app otherwise. */
     enter: () => {
-      const { status, permissions } = get();
-      const ready = (status?.llm && status.hosts > 0) || local.get("syspilot.setup") || !permissions.includes("connections");
-      local.set("syspilot.intro", "1");
+      const { status } = get();
+      const ready = (status?.llm && status.hosts > 0) || local.get("kernelagent.setup");
       set({ screen: ready ? "app" : "setup" });
       const to = target;
       target = null;
-      if (to?.chat) { set({ screen: "app" }); void get().openSession(to.chat).catch(() => get().toast("That chat no longer exists, or it is not shared with you", true)); }
+      if (to?.chat) { set({ screen: "app" }); void get().openSession(to.chat).catch(() => get().toast("That chat no longer exists", true)); }
       if (to?.plan) { set({ screen: "app" }); void get().pollApprovals().then(() => get().focusApproval(to.plan!)); }
     },
 
-    dropProof: () => {
-      tab.set("syspilot.proof", "");
-      set({ proof: "" });
+    /* Your name and preferences. The theme is kept with them, so it is the same in every browser on this machine. */
+    setMe: (me) => {
+      const before = get().me?.preferences;
+      set({ me });
+      const { theme, mode } = me.preferences;
+      if ((theme || mode) && (theme !== before?.theme || mode !== before?.mode)) setTheme(themeOf(me.preferences));
     },
 
-    /* An account signed in: its session takes the place of the engine token in this browser. */
-    signIn: async (session) => {
-      tab.set("syspilot.engine", "");
-      hold(session);
-      get().setUser(session.user);
-      get().dropProof();
-      await get().arrive();
-    },
+    loadMe: async () => get().setMe(await api<Me>("/api/me")),
 
-    /* The theme goes with the account, so it is the same in every browser of this person. */
-    setUser: (user) => {
-      const changed = user.preferences.theme !== get().user?.preferences.theme || user.preferences.mode !== get().user?.preferences.mode;
-      set({ user, permissions: user.permissions, platformAdmin: user.platform_admin });
-      if (changed && (user.preferences.theme || user.preferences.mode)) setTheme(themeOf(user.preferences));
-    },
-
-    loadUser: async () => {
-      const me = await api<Me>("/api/auth/me");
-      if (me.user) get().setUser(me.user);
-      else set({ user: null, permissions: me.permissions ?? [], platformAdmin: !!me.platform_admin });
-      set({ organisation: me.organisation ?? "" });
-    },
-
-    connect: async (token, operator) => {
-      release();
+    /* A pasted token: kept in this browser once the engine accepts it. */
+    connect: async (token) => {
       auth.token = token.trim();
-      auth.operator = operator.trim();
-      const signedIn = get().signedIn;
       try {
-        set({ signedIn: false });            // a token that is refused is a wrong entry, not a session that ended
         await get().arrive();
       } catch (err) {
-        set({ signedIn });
+        auth.token = "";
         throw err;
       }
-      tab.set("syspilot.engine", auth.token);
-      local.set("syspilot.operator", auth.operator);
-      get().dropProof();
-      set({ operator: auth.operator });
+      local.set(TOKEN_KEY, auth.token);
     },
 
+    /* Forget the token in this browser. Work that runs on the engine goes on. */
     forget: () => {
-      if (auth.account) void endSession();
-      release();
-      tab.set("syspilot.engine", "");
+      local.set(TOKEN_KEY, "");
+      auth.token = "";
       clearTimeout(pollTimer);
       syncTimers.forEach(clearTimeout);
       abort?.abort();
-      set({ signedIn: false, user: null, permissions: [], platformAdmin: false, organisation: "", screen: "signin", page: { name: "chat" }, status: null,
+      set({ connected: false, refused: false, me: null, screen: "token", page: { name: "chat" }, status: null, profiles: [], profile: "",
         sessions: [], approvals: [], items: [], suggestions: [], current: null, title: "New chat", rendered: 0, panelOpen: false, navOpen: false });
     },
 
-    setOperator: (name) => {
-      auth.operator = name.trim();
-      local.set("syspilot.operator", auth.operator);
-      set({ operator: auth.operator });
-    },
-
     go: (screen) => {
-      if (screen === "app") local.set("syspilot.setup", "1");
+      if (screen === "app") local.set("kernelagent.setup", "1");
       set({ screen });
     },
 
+    /* Leave the introduction: into the app when connected, to the token otherwise. */
     finishIntro: () => {
-      local.set("syspilot.intro", "1");
-      if (get().signedIn) get().enter();
-      else set({ screen: "signin" });
+      if (get().connected) get().enter();
+      else set({ screen: "token" });
     },
 
     open: (page) => set({ page, navOpen: false }),
@@ -337,26 +287,42 @@ export const useStore = create<State>((set, get) => {
       return status;
     },
 
+    loadProfiles: async () => {
+      const { profiles } = await api<Profiles>("/api/profiles");
+      set({ profiles });
+    },
+
     loadSessions: async () => {
       const sessions = await api<Session[]>("/api/sessions");
       const current = sessions.find((s) => s.id === get().current);
-      set({ sessions, ...(current ? { title: current.title } : {}) });
+      set({ sessions, ...(current ? { title: current.title, profile: current.profile || "" } : {}) });
     },
 
     openSession: async (id) => {
       if (get().streaming) return;
       const data = await api<SessionDetail>(`/api/sessions/${id}`);
       syncTimers.forEach(clearTimeout);
-      set({ current: id, title: data.title, items: itemsFrom(data.messages), rendered: data.messages.length,
+      set({ current: id, title: data.title, profile: data.profile || "", items: itemsFrom(data.messages), rendered: data.messages.length,
         suggestions: data.suggestions || [], page: { name: "chat" }, navOpen: false });
       if (!get().sessions.some((s) => s.id === id)) void get().loadSessions().catch(() => {});     // a scheduled run made it
       if (data.busy) watch();      // a turn is running elsewhere (another tab, the CLI): pick up what it writes
     },
 
-    newChat: () => {
+    /* A new chat, optionally in a role. It is created on the engine with the first message. */
+    newChat: (profile = "") => {
       if (get().streaming) return;
       syncTimers.forEach(clearTimeout);
-      set({ current: null, title: "New chat", items: [], rendered: 0, suggestions: [], page: { name: "chat" }, navOpen: false });
+      set({ current: null, title: "New chat", profile, items: [], rendered: 0, suggestions: [], page: { name: "chat" }, navOpen: false });
+    },
+
+    /* Give the open chat another role, or none (""). Before the first message, it is only remembered here. */
+    setProfile: async (name) => {
+      const { current, streaming } = get();
+      if (!current) return set({ profile: name });
+      if (streaming) throw new Error("Wait until the agent has answered before you change its role");
+      const saved = await api<Session>(`/api/sessions/${current}`, { method: "PATCH", body: { profile: name } });
+      set((s) => ({ sessions: s.sessions.map((chat) => (chat.id === current ? { ...chat, profile: saved.profile || "" } : chat)),
+        ...(s.current === current ? { profile: saved.profile || "" } : {}) }));
     },
 
     deleteSession: async (id) => {
@@ -378,7 +344,7 @@ export const useStore = create<State>((set, get) => {
       let id = get().current;
       try {
         if (!id) {
-          id = (await api<Session>("/api/sessions", { method: "POST" })).id;
+          id = (await api<Session>("/api/sessions", { body: { profile: get().profile } })).id;
           set({ current: id, items: [], rendered: 0 });
         }
       } catch (err) {
@@ -510,6 +476,3 @@ export const useStore = create<State>((set, get) => {
     })),
   };
 });
-
-/* Whether to offer something that needs this permission. Hiding it is a courtesy: the engine refuses it anyway. */
-export const useCan = (permission: string) => useStore((s) => s.permissions.includes(permission));

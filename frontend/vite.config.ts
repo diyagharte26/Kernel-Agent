@@ -8,5 +8,5 @@ export default defineConfig({
   base: "/ui/",
   plugins: [react(), tailwindcss()],
   build: { outDir: "dist", emptyOutDir: true, chunkSizeWarningLimit: 900 },
-  server: { port: 5174, proxy: { "/api": process.env.ENGINE_URL || "http://127.0.0.1:8010" } },
+  server: { port: 5174, proxy: { "/api": process.env.KERNELAGENT_URL || "http://127.0.0.1:8010" } },
 });

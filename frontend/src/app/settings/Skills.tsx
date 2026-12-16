@@ -4,7 +4,7 @@ import { Markdown } from "../../components/Markdown";
 import { Button, Card, Cmd, Empty, Note, PageHeader, Segmented, Status, cx, useAction } from "../../components/ui";
 import { api, type Skill, type SkillCheck } from "../../lib/api";
 import { ago, plural } from "../../lib/format";
-import { useCan, useStore } from "../../lib/store";
+import { useStore } from "../../lib/store";
 import { Pending, Rows, useLoad } from "./shared";
 
 type Filter = "all" | "user" | "learned" | "builtin";
@@ -24,10 +24,9 @@ function Warnings({ items }: { items: string[] }) {
 function Reader({ name, onBack, onEdit, onDeleted }: { name: string; onBack: () => void; onEdit: (skill: Skill) => void; onDeleted: () => void }) {
   const { data: skill, error } = useLoad<Skill>(`/api/skills/${encodeURIComponent(name)}`);
   const confirm = useStore((s) => s.confirm);
-  const canEdit = useCan("knowledge");
   const action = useAction();
   if (!skill) return <><BackLink onBack={onBack} /><Pending error={error} /></>;
-  const removable = canEdit && skill.source !== "builtin";
+  const removable = skill.source !== "builtin";
   const remove = async () => {
     const yes = await confirm({ title: `Delete ${skill.name}`, confirm: "Delete", danger: true,
       body: skill.source === "learned" ? "The agent wrote this skill from its own work. It will no longer be offered." : "If a built-in skill has this name, the built-in one is used again." });
@@ -55,7 +54,7 @@ function Reader({ name, onBack, onEdit, onDeleted }: { name: string; onBack: () 
         </div>
         <div className="flex gap-2">
           <Button onClick={download}><Download size={15} strokeWidth={1.5} aria-hidden />Download</Button>
-          {canEdit && <Button onClick={() => onEdit(skill)}>{skill.source === "user" ? "Edit" : "Customise"}</Button>}
+          <Button onClick={() => onEdit(skill)}>{skill.source === "user" ? "Edit" : "Customise"}</Button>
           {removable && <Button variant="danger" onClick={() => void remove()}>Delete</Button>}
         </div>
       </div>
@@ -109,7 +108,7 @@ function Writer({ initial, from, onBack, onSaved }: { initial: string; from?: Sk
           <textarea className="control min-h-[520px] font-mono text-[12.5px] leading-5" spellCheck={false} aria-label="SKILL.md" value={text}
             onChange={(e) => setText(e.target.value)} placeholder="Start from the template, or load a SKILL.md file" />
           {check && check.replaces && check.replaces !== "user" && (
-            <p className="text-sm text-fg2">Saving replaces the {check.replaces === "builtin" ? "built-in" : "learned"} skill <span className="font-mono">{check.name}</span> for this engine</p>
+            <p className="text-sm text-fg2">Saving replaces the {check.replaces === "builtin" ? "built-in" : "learned"} skill <span className="font-mono">{check.name}</span></p>
           )}
           {check && <Warnings items={check.warnings} />}
           <div className="flex flex-wrap items-center justify-end gap-2">
@@ -137,7 +136,7 @@ function Writer({ initial, from, onBack, onSaved }: { initial: string; from?: Sk
           </div>
           <div className="grid gap-1.5">
             <p className="font-medium text-fg">From a terminal</p>
-            <Cmd>./syspilot skills add ./SKILL.md</Cmd>
+            <Cmd>kernelagent skills add ./SKILL.md</Cmd>
           </div>
         </aside>
       </div>
@@ -151,7 +150,6 @@ export function Skills() {
   const [view, setView] = useState<View>({ mode: "list" });
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
-  const canEdit = useCan("knowledge");
   const changed = () => { void reload(); void loadStatus().catch(() => {}); };
 
   const shown = useMemo(() => {
@@ -174,7 +172,7 @@ export function Skills() {
   const broken = Object.entries(data.errors);
   return (
     <>
-      <PageHeader title="Skills" actions={canEdit && <Button variant="primary" onClick={() => setView({ mode: "write", text: "" })}><Plus size={16} strokeWidth={1.5} aria-hidden />New skill</Button>}>
+      <PageHeader title="Skills" actions={<Button variant="primary" onClick={() => setView({ mode: "write", text: "" })}><Plus size={16} strokeWidth={1.5} aria-hidden />New skill</Button>}>
         The runbooks the agent follows. Add your own for the way your team works: it sees each name and description, and loads the full text when a task matches.
       </PageHeader>
       <div className="flex flex-wrap items-center justify-between gap-3">

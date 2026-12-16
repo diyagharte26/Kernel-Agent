@@ -1,10 +1,11 @@
 import { motion, type Variants } from "framer-motion";
-import { Activity, ArrowRight, ArrowUp, BookOpen, Check, ClipboardCheck, FileSearch, MessageSquare, Network, PackageCheck, Plug, Plus, Server, Zap, type LucideIcon } from "lucide-react";
+import { Activity, ArrowRight, ArrowUp, BookOpen, Check, ClipboardCheck, FileSearch, MessageSquare, Network, PackageCheck, Plug, Plus, Server, X, Zap, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button, EASE, cx } from "../components/ui";
 import { api, type Host } from "../lib/api";
 import { ago, plural, setupProgress } from "../lib/format";
-import { useCan, useStore, type SettingsTab } from "../lib/store";
+import { useStore, type SettingsTab } from "../lib/store";
+import { Access, ProfileIcon, ProfileTile, useProfileOf } from "./roles";
 
 /* The first screen of a chat. While something is missing it shows how to get there; after that it is an overview:
    what is connected, checks to start with, the hosts and the latest chats. Everything on it comes from the engine. */
@@ -55,7 +56,7 @@ function Onboarding() {
   const progress = setupProgress(model, host);
   const steps: { done: boolean; tab: SettingsTab; title: string; text: string; cta: string }[] = [
     { done: model, tab: "model", title: "Connect a model", text: "Your own API key or a local endpoint", cta: "Set up model" },
-    { done: host, tab: "hosts", title: "Add a host", text: "A machine the engine may log in to", cta: "Set up host" },
+    { done: host, tab: "hosts", title: "Add a host", text: "A machine KernelAgent may log in to", cta: "Set up host" },
   ];
   const next = steps.find((s) => !s.done)?.tab;
   const extras: { icon: LucideIcon; tab: SettingsTab; title: string; text: string }[] = [
@@ -124,10 +125,85 @@ function Onboarding() {
   );
 }
 
+/* "Act as": the roles this chat can start in. Picking one shows the first questions it is good at. */
+function Roles() {
+  const { profiles, profile, setProfile, open } = useStore();
+  if (!profiles.length) return null;
+  return (
+    <motion.div variants={item} className="grid gap-2.5">
+      <Heading action={<LinkButton onClick={() => open({ name: "settings", tab: "profiles" })}>Manage</LinkButton>}>Act as</Heading>
+      <div role="radiogroup" aria-label="The role this chat starts in" className="grid gap-2.5 @xl:grid-cols-2 @4xl:grid-cols-3">
+        {profiles.map((p) => {
+          const on = p.name === profile;
+          return (
+            <button key={p.name} type="button" role="radio" aria-checked={on} onClick={() => void setProfile(on ? "" : p.name)}
+              className={cx(card, press, "group relative flex items-start gap-3 p-3.5 text-left", on && "!border-accent-text/70 !bg-raised shadow-[0_0_0_1px_var(--accent-text)]")}>
+              <ProfileTile icon={p.icon} size="sm" />
+              <span className="grid min-w-0 flex-1 gap-1">
+                <span className="flex items-center gap-2">
+                  <span className="truncate text-sm font-medium">{p.title}</span>
+                  {p.source === "user" && <span className="shrink-0 text-[11px] text-muted">yours</span>}
+                </span>
+                <span className="line-clamp-2 text-xs leading-[18px] text-muted">{p.description}</span>
+                <span className="mt-0.5"><Access readOnly={p.read_only} compact /></span>
+              </span>
+              <span className={cx("grid size-5 shrink-0 place-items-center rounded-full border transition-colors duration-150",
+                on ? "border-transparent bg-accent text-accent-fg" : "border-line-strong text-transparent group-hover:border-accent-text/60")} aria-hidden>
+                <Check size={12} strokeWidth={3} />
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </motion.div>
+  );
+}
+
+/* The first questions of the chosen role, or general checks without one. */
+function FirstQuestions() {
+  const { send, profile, setProfile } = useStore();
+  const role = useProfileOf(profile);
+  if (role && role.starters.length) {
+    return (
+      <motion.div key={role.name} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: EASE }} className="grid gap-2.5">
+        <Heading action={<button type="button" onClick={() => void setProfile("")} className="inline-flex items-center gap-1 text-xs text-fg2 hover:text-fg"><X size={12} aria-hidden />No role</button>}>
+          Ask the {role.title}
+        </Heading>
+        <div className="grid gap-3 @xl:grid-cols-2">
+          {role.starters.map((text) => (
+            <button key={text} type="button" onClick={() => void send(text)} className={cx(card, press, "group flex items-start gap-3 p-4 text-left")}>
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent/12 text-accent-text ring-1 ring-inset ring-accent-text/20"><ProfileIcon icon={role.icon} size={17} /></span>
+              <span className="min-w-0 flex-1 text-[13.5px] leading-5 text-fg">{text}</span>
+              <ArrowUp size={15} aria-hidden className="mt-0.5 shrink-0 rotate-45 text-muted transition-colors duration-150 group-hover:text-accent-text" />
+            </button>
+          ))}
+        </div>
+      </motion.div>
+    );
+  }
+  return (
+    <motion.div variants={item} className="grid gap-2.5">
+      <Heading>{role ? `Ask the ${role.title}` : "Start with a check"}</Heading>
+      <div className="grid gap-3 @xl:grid-cols-2">
+        {CHECKS.map((check) => (
+          <button key={check.title} type="button" onClick={() => void send(check.text)} className={cx(card, press, "group grid content-start gap-2 p-4 text-left")}>
+            <span className="flex items-center justify-between gap-3">
+              <span className="grid size-9 place-items-center rounded-xl bg-accent/12 text-accent-text ring-1 ring-inset ring-accent-text/20"><check.icon size={17} strokeWidth={1.75} aria-hidden /></span>
+              <ArrowUp size={15} aria-hidden className="rotate-45 text-muted transition-colors duration-150 group-hover:text-accent-text" />
+            </span>
+            <span className="text-sm font-medium">{check.title}</span>
+            <span className="text-[13px] leading-5 text-fg2">{check.text}</span>
+          </button>
+        ))}
+      </div>
+    </motion.div>
+  );
+}
+
 const SHOWN_HOSTS = 6;
 
 function Overview() {
-  const { status, open, send, sessions, openSession, approvals, set, toast } = useStore();
+  const { status, open, send, sessions, openSession, approvals, profiles, set, toast } = useStore();
   const [hosts, setHosts] = useState<Host[] | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -158,23 +234,11 @@ function Overview() {
         <Tile icon={ClipboardCheck} value={waiting} label="to approve" warn={waiting > 0} note={waiting ? "a plan is waiting for you" : "nothing is waiting"} onClick={() => set({ panelOpen: true })} />
       </div>
 
+      <Roles />
+
       <div className="grid items-start gap-5 @3xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <div className="grid gap-5">
-          <motion.div variants={item} className="grid gap-2.5">
-            <Heading>Start with a check</Heading>
-            <div className="grid gap-3 @xl:grid-cols-2">
-              {CHECKS.map((check) => (
-                <button key={check.title} type="button" onClick={() => void send(check.text)} className={cx(card, press, "group grid content-start gap-2 p-4 text-left")}>
-                  <span className="flex items-center justify-between gap-3">
-                    <span className="grid size-9 place-items-center rounded-xl bg-accent/12 text-accent-text ring-1 ring-inset ring-accent-text/20"><check.icon size={17} strokeWidth={1.75} aria-hidden /></span>
-                    <ArrowUp size={15} aria-hidden className="rotate-45 text-muted transition-colors duration-150 group-hover:text-accent-text" />
-                  </span>
-                  <span className="text-sm font-medium">{check.title}</span>
-                  <span className="text-[13px] leading-5 text-fg2">{check.text}</span>
-                </button>
-              ))}
-            </div>
-          </motion.div>
+          <FirstQuestions />
 
           {recent.length > 0 && (
             <motion.div variants={item} className="grid gap-2.5">
@@ -184,7 +248,8 @@ function Overview() {
                   <li key={chat.id}>
                     <button type="button" onClick={() => void openSession(chat.id).catch((err) => toast((err as Error).message, true))}
                       className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors duration-150 ease-out hover:bg-raised">
-                      <MessageSquare size={14} aria-hidden className="shrink-0 text-muted" />
+                      {chat.profile ? <ProfileIcon icon={profiles.find((p) => p.name === chat.profile)?.icon} size={14} className="shrink-0 text-accent-text" />
+                        : <MessageSquare size={14} aria-hidden className="shrink-0 text-muted" />}
                       <span className="min-w-0 flex-1 truncate">{chat.title}</span>
                       <span className="shrink-0 text-xs text-muted">{ago(chat.updated_at)}</span>
                     </button>
@@ -221,18 +286,6 @@ function Overview() {
 
 export function Start() {
   const status = useStore((s) => s.status);
-  const canChat = useCan("chat"), canConnect = useCan("connections");
   const ready = !!status?.llm && (status?.hosts ?? 0) > 0;
-  if (!canChat || (!ready && !canConnect)) {
-    return (
-      <div className={cx(card, "m-auto w-full max-w-[520px] px-8 py-10 text-center")}>
-        <h2 className="text-[22px] font-semibold leading-7">{canChat ? "Not set up yet" : "You can read along"}</h2>
-        <p className="mt-2 text-[15px] leading-6 text-fg2">
-          {canChat ? "An administrator still has to connect a model and at least one host. Then you can ask the agent here."
-            : "Open a shared chat or the plans to see what the agent found. To ask it yourself, you need the role of an operator, which an administrator can give you."}
-        </p>
-      </div>
-    );
-  }
   return <div className="@container my-auto w-full py-4">{ready ? <Overview /> : <Onboarding />}</div>;
 }

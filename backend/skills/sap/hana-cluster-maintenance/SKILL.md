@@ -4,7 +4,7 @@ description: Plan and run planned maintenance on a SUSE HANA system replication 
 version: 1.0.0
 license: Apache-2.0
 metadata:
-  syspilot:
+  kernelagent:
     category: sap
     tags: [sap, hana, pacemaker, maintenance, patching, reboot, takeover]
 ---

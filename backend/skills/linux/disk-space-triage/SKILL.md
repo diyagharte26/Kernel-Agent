@@ -4,7 +4,7 @@ description: Find what is filling a file system on a Linux host and free space s
 version: 1.0.0
 license: Apache-2.0
 metadata:
-  syspilot:
+  kernelagent:
     category: linux
     tags: [disk, btrfs, snapper, logs, storage, cleanup]
 ---
@@ -76,7 +76,7 @@ exact `find ... -delete` expression shown in the plan. Prefer fixing the rotatio
 
 - Never delete under `/hana`, `/sapmnt`, `/usr/sap`, database directories or `/var/lib/pacemaker`.
 - Never `rm -rf` a directory to free space; remove named files.
-- Never delete snapshots that belong to a pending remediation (description starts with `syspilot`).
+- Never delete snapshots that belong to a pending remediation (description starts with `kernelagent`).
 
 ## Documentation
 

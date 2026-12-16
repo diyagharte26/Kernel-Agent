@@ -6,8 +6,8 @@ import re
 import pytest
 from fastapi.testclient import TestClient
 
-from engine.app import build_engine, create_app
-from engine.learning import clean, terms, transcript
+from kernelagent.app import build_engine, create_app
+from kernelagent.learning import clean, terms, transcript
 from conftest import ALICE, OWNER
 
 AUTH = {"Authorization": "Bearer test-token"}
@@ -56,7 +56,7 @@ def learning_engine(settings, ssh, llm):
     settings.auto_learn = True
     eng = build_engine(settings, executor=ssh, llm_factory=lambda: llm)
     yield eng
-    eng.platform.close()
+    eng.close()
 
 
 async def test_every_remediation_outcome_is_remembered_without_a_model(engine, ssh):
@@ -204,7 +204,7 @@ async def test_long_investigations_are_reviewed_and_routine_turns_are_not(learni
 
 
 async def test_review_failure_never_disturbs_the_chat(learning_engine, llm):
-    from engine.llm import LLMError
+    from kernelagent.llm import LLMError
     engine = learning_engine
 
     class Broken:

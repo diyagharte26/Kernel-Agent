@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import pytest
 
-from engine import reports
-from engine.access import Principal
-from engine.tools import Turn
+from kernelagent import reports
+from kernelagent.access import Principal
+from kernelagent.tools import Turn
 
 AUTH = {"Authorization": "Bearer test-token"}
 REPORT = """# Root cause analysis: service down on app1
@@ -58,7 +58,7 @@ def test_a_report_is_data_images_and_html_in_it_are_not_followed():
 
 async def test_the_agent_saves_a_report_and_the_operator_downloads_it(engine, client):
     sid = engine.db.create_session()["id"]
-    turn = Turn(Principal("default", "ada", "operator", None), sid)
+    turn = Turn(Principal("ada"), sid)
     await engine.toolbox.call("skill_view", {"name": "service-triage"}, turn)
     text, meta = await engine.toolbox.call("report_save", {"title": "Root cause analysis: service down on app1",
                                                            "markdown": REPORT + "\npassword=hunter2hunter2\n", "hosts": ["app1"]}, turn)
@@ -89,22 +89,11 @@ async def test_the_agent_saves_a_report_and_the_operator_downloads_it(engine, cl
     assert engine.db.get_report(rid) is None
 
 
-async def test_a_report_of_somebody_elses_chat_cannot_be_read(engine, client, person):
-    ann, bob = person("ann"), person("bob")
-    sid = ann("POST", "/api/sessions").json()["id"]
-    turn = Turn(Principal("default", "ann", "operator", ann.user["id"]), sid)
-    await engine.toolbox.call("skill_view", {"name": "service-triage"}, turn)
-    _, meta = await engine.toolbox.call("report_save", {"title": "Root cause analysis: private", "markdown": REPORT}, turn)
-    rid = meta["report"]["id"]
-    assert ann("GET", f"/api/reports/{rid}").status_code == 200 and len(ann("GET", "/api/reports").json()) == 1
-    assert bob("GET", f"/api/reports/{rid}").status_code == 404 and bob("GET", "/api/reports").json() == []
-
-
 async def test_a_report_is_compared_with_what_was_done_in_the_chat(engine, ssh):
     """The model writes 'confirmed', cites a link it never saw and read no runbook. The engine sends the report back
     once, saying what is missing; what is still unverified after that is taken out, and the basis is stamped on it."""
     sid = engine.db.create_session()["id"]
-    turn = Turn(Principal("default", "ada", "operator", None), sid, asked="RCA for app9, see https://wiki.example.com/app9")
+    turn = Turn(Principal("ada"), sid, asked="RCA for app9, see https://wiki.example.com/app9")
     claims = (REPORT + "\nConfidence: **confirmed**\n\n## References\n- [Made up](https://docs.example.com/made-up#fix)\n"
               "- https://wiki.example.com/app9\n")
     report = {"title": "Root cause analysis: service down on app9", "markdown": claims, "hosts": ["app9"]}

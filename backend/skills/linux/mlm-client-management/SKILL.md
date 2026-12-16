@@ -4,7 +4,7 @@ description: Check and repair how hosts are managed by SUSE Multi-Linux Manager 
 version: 1.0.0
 license: Apache-2.0
 metadata:
-  syspilot:
+  kernelagent:
     category: linux
     tags: [mlm, suse-manager, salt, minion, onboarding, channels]
 ---

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from engine.remediation import PlanError, summarize
+from kernelagent.remediation import PlanError, summarize
 from conftest import ALICE
 
 
@@ -34,7 +34,7 @@ async def test_nothing_runs_before_approval(engine, ssh):
 
 
 async def test_apply_backs_up_files_then_runs_and_verifies(engine, ssh):
-    ssh.on("cp -a --parents", stdout="SYSPILOT_SAVED")
+    ssh.on("cp -a --parents", stdout="KERNELAGENT_SAVED")
     approval = engine.remediation.propose(None, plan(), ALICE)
     done = await run_to_end(engine, approval["id"])
     assert done["status"] == "applied"
@@ -48,7 +48,7 @@ async def test_apply_backs_up_files_then_runs_and_verifies(engine, ssh):
 
 
 async def test_failed_verify_triggers_automatic_rollback(engine, ssh):
-    ssh.on("cp -a --parents", stdout="SYSPILOT_ABSENT")
+    ssh.on("cp -a --parents", stdout="KERNELAGENT_ABSENT")
     ssh.on("test \"$(sysctl", exit_status=1)
     approval = engine.remediation.propose(None, plan(), ALICE)
     done = await run_to_end(engine, approval["id"])
@@ -76,7 +76,7 @@ async def test_rollback_undoes_steps_newest_first(engine, ssh):
 
 
 async def test_manual_rollback_after_success_restores_files(engine, ssh):
-    ssh.on("cp -a --parents", stdout="SYSPILOT_SAVED")
+    ssh.on("cp -a --parents", stdout="KERNELAGENT_SAVED")
     approval = engine.remediation.propose(None, plan(), ALICE)
     await run_to_end(engine, approval["id"])
     engine.remediation.rollback(approval["id"], ALICE)
@@ -96,7 +96,7 @@ async def test_rolling_execution_stops_at_first_failing_host(engine, ssh):
     assert approval["plan"]["hosts"] == ["node1", "node2", "web1"]
 
     async def flaky(host, command, timeout=None):
-        from engine.ssh import CommandResult
+        from kernelagent.ssh import CommandResult
         ssh.calls.append((host.name, command))
         failed = host.name == "node2" and command == "apply-fix"
         return CommandResult(host.name, command, 1 if failed else 0, "", "bad" if failed else "", 0.01)
@@ -183,7 +183,7 @@ async def test_reject_and_double_decision(engine, ssh):
 
 async def test_expired_plan_cannot_be_approved(engine):
     approval = engine.remediation.propose(None, plan(), ALICE)
-    engine.db._run("UPDATE approvals SET created_at = created_at - 90000 WHERE id=%s", (approval["id"],))
+    engine.db._run("UPDATE approvals SET created_at = created_at - 90000 WHERE id=?", (approval["id"],))
     with pytest.raises(PlanError, match="expired"):
         engine.remediation.approve(approval["id"], ALICE)
     assert engine.db.get_approval(approval["id"])["status"] == "expired"

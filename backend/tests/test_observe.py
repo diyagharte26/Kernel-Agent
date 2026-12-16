@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import json
 
-from engine.inventory import McpServer
-from engine.mcp_client import McpTool
-from engine.observe import Catalog, other_machine
+from kernelagent.inventory import McpServer
+from kernelagent.mcp_client import McpTool
+from kernelagent.observe import Catalog, other_machine
 
 
 class FakeBridge:
@@ -78,7 +78,7 @@ async def test_a_connector_that_fails_leaves_no_line():
     tools = [tool("logs", "label_names"), tool("logs", "label_values", ("label",))]
 
     def answers(name, args):
-        from engine.mcp_client import McpError
+        from kernelagent.mcp_client import McpError
         raise McpError("down")
     catalog = Catalog(FakeBridge(servers, tools, answers))
     await catalog.refresh()

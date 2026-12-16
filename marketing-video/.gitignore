@@ -1,0 +1,11 @@
+node_modules
+dist
+.DS_Store
+.env
+
+# Ignore the output video from Git but not videos you import into src/.
+out
+
+# Raw screencast frames: capture/lib.mjs encodes them into public/rec/*.mp4
+capture/frames
+audio/models

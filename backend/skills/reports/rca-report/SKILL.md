@@ -4,7 +4,7 @@ description: Run a root cause analysis and write it up as a report the operator 
 version: 1.0.0
 license: Apache-2.0
 metadata:
-  syspilot:
+  kernelagent:
     category: reports
     tags: [rca, root-cause, post-mortem, incident, report, pdf, markdown]
 ---

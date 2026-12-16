@@ -10,7 +10,7 @@ import { plural } from "../lib/format";
 import { useStore } from "../lib/store";
 import { Ambient } from "../components/Ambient";
 
-/* Guided setup, after signing in: connect a model, a first host and, optionally, MCP servers.
+/* Guided setup, the first time KernelAgent is opened: connect a model, a first host and, optionally, MCP servers.
    Each step can be skipped and done later in Settings. */
 
 type Step = "model" | "host" | "mcp";
@@ -22,9 +22,9 @@ const TITLES: Record<Step, [string, string]> = {
 };
 
 export function Setup() {
-  const { status, user, operator, loadStatus, go, forget } = useStore();
+  const { status, me, loadStatus, go } = useStore();
   const first = (): Step => !status?.llm ? "model" : !status.hosts ? "host" : "mcp";
-  const who = user ? `Signed in as ${user.name || user.email}` : operator ? `Signed in as ${operator}` : "Signed in with the engine token";
+  const who = `KernelAgent${status?.version ? ` v${status.version}` : ""}${me?.name ? `, for ${me.name}` : ""}, on this machine`;
   const [step, setStep] = useState<Step>(first);
   const [kinds, setKinds] = useState<Record<string, string> | null>(null);
   const [providers, setProviders] = useState<Provider[]>([]);
@@ -58,7 +58,7 @@ export function Setup() {
     host: meta && (
       <>
         <div className="pane rounded-2xl border border-line bg-surface p-4">
-          <Disclosure defaultOpen summary={<span className="font-medium text-fg">Give access with the engine's SSH key</span>}>
+          <Disclosure defaultOpen summary={<span className="font-medium text-fg">Give access with KernelAgent's SSH key</span>}>
             <EngineKey meta={meta} />
           </Disclosure>
         </div>
@@ -103,9 +103,9 @@ export function Setup() {
           ))}
         </ol>
         <p className="mt-auto truncate text-xs text-muted">{who}</p>
-        <button type="button" onClick={forget} className="mt-1 self-start text-sm text-fg2 underline-offset-4 transition-colors duration-150 ease-out hover:text-fg hover:underline">Sign out</button>
-        <button type="button" onClick={() => go("welcome")} className="mt-5 inline-flex items-center gap-2 self-start text-sm text-muted transition-colors duration-150 ease-out hover:text-fg">
-          <ArrowLeft size={14} aria-hidden /> What is SysPilot
+        <button type="button" onClick={() => go("app")} className="mt-1 self-start text-sm text-fg2 underline-offset-4 transition-colors duration-150 ease-out hover:text-fg hover:underline">Skip the setup</button>
+        <button type="button" onClick={() => go("about")} className="mt-5 inline-flex items-center gap-2 self-start text-sm text-muted transition-colors duration-150 ease-out hover:text-fg">
+          <ArrowLeft size={14} aria-hidden /> What is KernelAgent
         </button>
       </aside>
 

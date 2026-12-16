@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="40" y1="40" x2="472" y2="472">
+      <stop offset="0" stop-color="#22e584"/>
+      <stop offset="1" stop-color="#a3e635"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#g)" stroke-linecap="round" stroke-linejoin="round">
+    <!-- antenna: a circuit trace ending in a node -->
+    <path d="M256 112 V70" stroke-width="26"/>
+    <!-- side pins: circuit traces with nodes -->
+    <path d="M78 214 H46 V176" stroke-width="22"/>
+    <path d="M78 330 H46 V368" stroke-width="22"/>
+    <path d="M434 214 H466 V176" stroke-width="22"/>
+    <path d="M434 330 H466 V368" stroke-width="22"/>
+    <!-- head: a terminal window -->
+    <rect x="78" y="112" width="356" height="320" rx="76" fill="#07120c" stroke-width="28"/>
+    <!-- face: the prompt -->
+    <path d="M160 214 L226 266 L160 318" stroke-width="34"/>
+  </g>
+  <g fill="url(#g)">
+    <circle cx="256" cy="52" r="26"/>
+    <circle cx="46" cy="168" r="18"/><circle cx="46" cy="376" r="18"/>
+    <circle cx="466" cy="168" r="18"/><circle cx="466" cy="376" r="18"/>
+    <rect x="252" y="292" width="102" height="30" rx="15"/>
+  </g>
+</svg>

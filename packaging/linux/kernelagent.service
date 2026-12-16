@@ -1,0 +1,53 @@
+# KernelAgent as a system service: one instance per admin host, running as its own unprivileged user.
+# Installed by the RPM (packaging/rpm/kernelagent.spec) or by packaging/linux/install.sh.
+# Settings:  /etc/kernelagent/kernelagent.env      Data:  /var/lib/kernelagent
+# Change a setting here with:  systemctl edit kernelagent
+[Unit]
+Description=KernelAgent, the AI SRE for Linux and SAP fleets
+Documentation=https://github.com/diyagharte2610/KernelAgent/blob/main/docs/deploy-linux.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=kernelagent
+Group=kernelagent
+Environment=KERNELAGENT_HOME=/var/lib/kernelagent
+EnvironmentFile=-/etc/kernelagent/kernelagent.env
+ExecStart=/usr/bin/kernelagent serve --no-browser
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+
+# The data folder: created and owned by the service user, private to it.
+StateDirectory=kernelagent
+StateDirectoryMode=0700
+UMask=0077
+
+# Sandbox. KernelAgent only needs its data folder, outgoing connections (SSH, MCP, the model) and its own port.
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RemoveIPC=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

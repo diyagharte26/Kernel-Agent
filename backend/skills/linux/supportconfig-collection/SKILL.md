@@ -4,7 +4,7 @@ description: Collect diagnostic bundles for SUSE support or offline analysis - s
 version: 1.0.0
 license: Apache-2.0
 metadata:
-  syspilot:
+  kernelagent:
     category: linux
     tags: [supportconfig, support, crm-report, diagnostics, logs]
 ---
@@ -38,9 +38,9 @@ All low risk (no configuration change), no rollback needed beyond deleting the a
 
 **A. supportconfig on a host**
 
-1. `supportconfig -Q -B syspilot_$(date +%Y%m%d_%H%M)` - timeout 1800
+1. `supportconfig -Q -B kernelagent_$(date +%Y%m%d_%H%M)` - timeout 1800
    - `-Q` quiet, `-B` sets the archive name tag
-   - verify: `ls -lh /var/log/scc_*syspilot_*.txz | tail -1`
+   - verify: `ls -lh /var/log/scc_*kernelagent_*.txz | tail -1`
    - rollback: none (leave empty)
 
 **B. Cluster report** (run on one node; it collects from all nodes over SSH)

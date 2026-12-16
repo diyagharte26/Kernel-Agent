@@ -11,6 +11,7 @@ function ChannelForm({ channel, mail, onSaved, onCancel }: { channel?: Channel; 
   const [f, setF] = useState({ name: channel?.name ?? "", kind: channel?.kind ?? (mail ? "email" as const : "teams" as const), to: (channel?.to ?? []).join(", "), webhook: "", on_approval: channel?.on_approval ?? false });
   const set = (patch: Partial<typeof f>) => setF((old) => ({ ...old, ...patch }));
   const action = useAction();
+  const open = useStore((s) => s.open);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void action.run(async () => {
@@ -19,7 +20,6 @@ function ChannelForm({ channel, mail, onSaved, onCancel }: { channel?: Channel; 
       onSaved();
     }, "Saving");
   };
-  const platformAdmin = useStore((s) => s.platformAdmin);
   return (
     <form onSubmit={submit} className="grid gap-4" autoComplete="off">
       {!channel && <div><Segmented label="Kind of channel" value={f.kind} onChange={(kind) => set({ kind })} options={[{ value: "email", label: "Email" }, { value: "teams", label: "Microsoft Teams" }]} /></div>}
@@ -39,7 +39,7 @@ function ChannelForm({ channel, mail, onSaved, onCancel }: { channel?: Channel; 
         <p className="text-sm text-muted">In Teams, open the channel's menu, choose Workflows, then "Post to a channel when a webhook request is received", and copy the address it shows at the end.</p>
       )}
       {f.kind === "email" && !mail && (
-        <p className="text-sm text-warn">This installation has no mail server yet, so nothing can be sent to this channel. {platformAdmin ? "Set one up under Sign-in and mail." : "Ask whoever runs it to set one up."}</p>
+        <p className="text-sm text-warn">There is no mail server yet, so nothing can be sent to this channel. <button type="button" className="underline underline-offset-4" onClick={() => open({ name: "settings", tab: "general" })}>Set one up under General</button>.</p>
       )}
       <Check2 checked={f.on_approval} onChange={(on_approval) => set({ on_approval })}>Also tell this channel when a plan waits for approval</Check2>
       <div className="flex flex-wrap items-center justify-end gap-2">

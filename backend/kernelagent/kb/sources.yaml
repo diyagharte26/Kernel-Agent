@@ -1,0 +1,34 @@
+# Official SUSE documentation indexed into the local knowledge base.
+# Every entry is a page on documentation.suse.com. Re-run `kernelagent ingest` after editing.
+# kind: docbook = single-page guide split by section; antora-guide = multi-page guide, crawled via its nav menu.
+base: https://documentation.suse.com
+sources:
+  # SUSE Linux Enterprise Server 15 SP7
+  - {key: sles-admin, product: sles, kind: docbook, path: /sles/15-SP7/single-html/SLES-administration/}
+  - {key: sles-tuning, product: sles, kind: docbook, path: /sles/15-SP7/single-html/SLES-tuning/}
+  - {key: sles-security, product: sles, kind: docbook, path: /sles/15-SP7/single-html/SLES-security/}
+  - {key: sles-storage, product: sles, kind: docbook, path: /sles/15-SP7/single-html/SLES-storage/}
+  - {key: sles-upgrade, product: sles, kind: docbook, path: /sles/15-SP7/single-html/SLES-upgrade/}
+  # SUSE Linux Enterprise High Availability 15 SP7
+  - {key: sle-ha-admin, product: sle-ha, kind: docbook, path: /sle-ha/15-SP7/single-html/SLE-HA-administration/}
+  # SUSE Linux Enterprise Server for SAP applications 15 SP7 + Trento
+  - {key: sles-sap-guide, product: sles-sap, kind: docbook, path: /sles-sap/15-SP7/single-html/SLES-SAP-guide/}
+  - {key: sles-sap-saptune, product: sles-sap, kind: docbook, path: /sles-sap/15-SP7/single-html/SLES-SAP-saptune/}
+  - {key: trento, product: trento, kind: docbook, path: /sles-sap/trento/single-html/SLES-SAP-trento/}
+  # SUSE Best Practices for SAP
+  - {key: sbp-hana-sr-perfopt, product: sbp-sap, kind: docbook, path: /sbp/sap-15/single-html/SLES4SAP-hana-sr-guide-PerfOpt-15/}
+  - {key: sbp-hana-sr-costopt, product: sbp-sap, kind: docbook, path: /sbp/sap-15/single-html/SLES4SAP-hana-sr-guide-costopt-15/}
+  - {key: sbp-hana-angi-perfopt, product: sbp-sap, kind: docbook, path: /sbp/sap-15/single-html/SLES4SAP-hana-angi-perfopt-15/}
+  - {key: sbp-hana-angi-scaleout, product: sbp-sap, kind: docbook, path: /sbp/sap-15/single-html/SLES4SAP-hana-angi-scaleout-perfopt-15/}
+  - {key: sbp-s4-ensa2-simplemount, product: sbp-sap, kind: docbook, path: /sbp/sap-15/single-html/SAP-S4HA10-setupguide-simplemount-sle15/}
+  - {key: sbp-s4-ensa2, product: sbp-sap, kind: docbook, path: /sbp/sap-15/single-html/SAP-S4HA10-setupguide-sle15/}
+  - {key: sbp-sap-monitoring, product: sbp-sap, kind: docbook, path: /sbp/sap-15/single-html/SBP-SLES4SAP-sap-infra-monitoring/}
+  - {key: sbp-hana-hardening, product: sbp-sap, kind: docbook, path: /sbp/sap-15/single-html/OS_Security_Hardening_Guide_for_SAP_HANA_SLES15_SP2_and_later/}
+  # SUSE Multi-Linux Manager 5.1 (multi-page guides: the indexer follows the guide's own navigation)
+  - {key: mlm-client-configuration, product: mlm, kind: antora-guide, path: /multi-linux-manager/5.1/en/docs/client-configuration/client-config-overview.html}
+  - {key: mlm-administration, product: mlm, kind: antora-guide, path: /multi-linux-manager/5.1/en/docs/administration/patch-management.html}
+  - {key: mlm-common-workflows, product: mlm, kind: antora-guide, path: /multi-linux-manager/5.1/en/docs/common-workflows/workflow-client-onboarding.html}
+  - {key: mlm-salt, product: mlm, kind: antora-guide, path: /multi-linux-manager/5.1/en/docs/specialized-guides/salt/salt-overview.html}
+  - {key: mlm-spacecmd, product: mlm, kind: antora-guide, path: /multi-linux-manager/5.1/en/docs/reference/spacecmd-intro.html, match: "/reference/spacecmd"}
+  # SUSE Multi-Linux Support (Liberty Linux) for RHEL-compatible hosts
+  - {key: liberty9-quickstart, product: liberty, kind: docbook, path: /liberty/9/single-html/quickstart/}

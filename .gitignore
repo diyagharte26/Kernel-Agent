@@ -1,6 +1,91 @@
+# ── Python ────────────────────────────────────────────────
 .venv/
-data/
-backend/config/inventory.yaml
-.env
+venv/
 __pycache__/
+*.py[cod]
+*.egg-info/
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
+.tox/
+.coverage
+.coverage.*
+htmlcov/
+
+# ── Standalone binaries (PyInstaller) and Linux packages (release/): build output at the top level only;
+#    frontend/dist/ is the built web UI and IS committed, and so is packaging/kernelagent.spec ──────
+/build/
+/dist/
+/kernelagent-*/
+/release/
+*.rpm
+*.deb
+*.dmg
+*.msi
+*.tar.gz
+*.zip
+*.sha256
+
+# ── Web UI ────────────────────────────────────────────────
+node_modules/
+*.tsbuildinfo
+.vite/
+.eslintcache
+coverage/
+
+# ── Local state and secrets: never commit these ───────────
+# KernelAgent keeps its state in ~/.kernelagent; these are for running from a checkout with KERNELAGENT_HOME=./data
+data/
+.kernelagent/
+.env
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+api_token
+secret.key
+known_hosts
+backend/config/inventory.yaml
+inventory.yaml
+!backend/config/inventory.example.yaml
+# SSH keys and certificates used to reach hosts belong in KernelAgent's own store, not in the repository
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ecdsa*
+id_ed25519*
+
+# ── Logs ──────────────────────────────────────────────────
+*.log
+npm-debug.log*
+
+# ── Marketing video (Remotion): sources are committed, heavy media is not.
+#    The compressed demo for the README lives in docs/media/. ──────────────
+marketing-video/out/
+marketing-video/audio/models/
+marketing-video/public/rec/
+marketing-video/public/audio/
+marketing-video/public/ui/
+marketing-video/public/el/
+marketing-video/capture/frames/
+
+# ── AI assistants: personal settings stay local, shared project settings may be committed ──
+.claude/settings.local.json
+CLAUDE.local.md
+
+# ── Editors and OS ────────────────────────────────────────
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini

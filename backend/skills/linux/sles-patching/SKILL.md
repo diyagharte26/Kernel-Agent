@@ -4,7 +4,7 @@ description: Assess and install patches on SUSE Linux Enterprise Server hosts wi
 version: 1.0.0
 license: Apache-2.0
 metadata:
-  syspilot:
+  kernelagent:
     category: linux
     tags: [sles, zypper, patching, updates, snapper, reboot]
 ---

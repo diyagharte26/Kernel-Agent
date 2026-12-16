@@ -5,12 +5,12 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from engine.app import create_app
-from engine.kb.ingest import parse_antora, parse_docbook
-from engine.llm.anthropic import AnthropicClient
-from engine.llm.openai_compat import OpenAICompatClient
-from engine.mcp_client import McpBridge, McpError
-from engine.inventory import McpServer
+from kernelagent.app import create_app
+from kernelagent.kb.ingest import parse_antora, parse_docbook
+from kernelagent.llm.anthropic import AnthropicClient
+from kernelagent.llm.openai_compat import OpenAICompatClient
+from kernelagent.mcp_client import McpBridge, McpError
+from kernelagent.inventory import McpServer
 from conftest import ALICE, OWNER
 
 AUTH = {"Authorization": "Bearer test-token"}
@@ -139,8 +139,8 @@ def test_claude_replies_are_replayed_block_for_block():
 
 def test_anthropic_client_recovers_and_reports(monkeypatch):
     import asyncio
-    import engine.llm.anthropic as mod
-    from engine.llm.base import LLMError
+    import kernelagent.llm.anthropic as mod
+    from kernelagent.llm.base import LLMError
     sent = []
     replies = [LLMError("HTTP 400 from x: Invalid `signature` in `thinking` block. The block is bound to a different conversation."),
                {"stop_reason": "end_turn", "model": "claude-opus-5-5",
@@ -299,10 +299,10 @@ def test_chat_stream_and_approval_flow_over_http(client, engine, ssh, llm):
     pending = client.get("/api/approvals?status=pending", headers=AUTH).json()
     assert len(pending) == 1 and pending[0]["risk"] == "medium" and ssh.calls == []
     aid = pending[0]["id"]
-    assert client.post(f"/api/approvals/{aid}/approve", headers={**AUTH, "X-Operator": "Diya"}, json={}).status_code == 200
+    assert client.post(f"/api/approvals/{aid}/approve", headers=AUTH, json={}).status_code == 200
     client.portal.call(engine.remediation.drain)
     done = client.get(f"/api/approvals/{aid}", headers=AUTH).json()
-    assert done["status"] == "applied" and done["decided_by"] == "Diya (engine token)"
+    assert done["status"] == "applied" and done["decided_by"] == "you"
     assert client.post(f"/api/approvals/{aid}/approve", headers=AUTH, json={}).status_code == 409
     assert client.post(f"/api/approvals/{aid}/rollback", headers=AUTH).status_code == 200
     client.portal.call(engine.remediation.drain)
@@ -326,8 +326,8 @@ def test_user_skills_can_be_added_and_removed(client, engine):
 
 def test_a_404_from_a_base_url_without_its_version_path_says_so(monkeypatch):
     import asyncio
-    import engine.llm.openai_compat as mod
-    from engine.llm.base import LLMError
+    import kernelagent.llm.openai_compat as mod
+    from kernelagent.llm.base import LLMError
 
     async def not_found(url, headers, payload, **_):
         raise LLMError(f'HTTP 404 from {url}: {{"error":{{"message":"Not Found","code":404}}}}')
@@ -407,7 +407,7 @@ def test_cutting_a_chat_back_drops_the_suggestions_of_the_removed_answer(engine)
 
 
 async def test_the_agent_is_told_which_integrations_are_connected_and_to_use_them_first(engine, llm, monkeypatch):
-    from engine.inventory import McpServer
+    from kernelagent.inventory import McpServer
     servers = {"mlm": McpServer(name="mlm", url="http://mlm.invalid/mcp", description="Patch and CVE status of every system"),
                "trento": McpServer(name="trento", url="http://trento.invalid/mcp")}
     engine.mcp.servers = servers
@@ -438,3 +438,47 @@ async def test_the_agent_is_told_which_integrations_are_connected_and_to_use_the
 
     engine.mcp.servers = {}
     assert "- loki: Logs of the hosts and services. NOT SET UP YET" in engine.agent.system_prompt()
+
+
+def test_the_model_list_only_offers_models_that_can_chat():
+    from kernelagent.llm import chat_models
+    listed = ["gpt-5", "text-embedding-3-large", "whisper-1", "gpt-5", "tts-1-hd", "dall-e-3", "omni-moderation-latest",
+              "nomic-embed-text:latest", "llama3.1:8b", "gpt-4o-realtime-preview", " ", 7]
+    assert chat_models(listed) == ["gpt-5", "llama3.1:8b"]
+
+
+def test_the_provider_form_lists_models_before_saving_and_keeps_a_stored_key_on_its_own_server(client, monkeypatch):
+    import kernelagent.api.connections as mod
+    asked = []
+
+    class Listing:
+        def __init__(self, kind, base_url, key):
+            self.kind, self.base_url, self.key = kind, base_url, key
+
+        async def list_models(self):
+            asked.append((self.kind, self.base_url, self.key))
+            if "broken" in self.key:
+                raise RuntimeError("HTTP 401 listing models: invalid key")
+            return ["model-b", "text-embedding-3-small", "model-a"]
+
+    monkeypatch.setattr(mod, "make_client", lambda kind, base_url, model, key="", **_: Listing(kind, base_url, key))
+    ask = lambda **body: client.post("/api/llm/models", headers=AUTH, json=body)  # noqa: E731
+
+    fresh = ask(kind="openai", base_url="http://localhost:11434/v1/", api_key="sk-new-key").json()
+    assert fresh == {"models": ["model-b", "model-a"]} and asked[-1] == ("openai", "http://localhost:11434/v1", "sk-new-key")
+    assert ask(kind="anthropic").status_code == 200 and asked[-1] == ("anthropic", "https://api.anthropic.com", "")
+
+    saved = client.post("/api/llm", headers=AUTH, json={"name": "local", "kind": "openai", "base_url": "http://localhost:11434/v1",
+                                                          "model": "m", "api_key": "sk-stored-key"}).json()
+    ask(kind="openai", base_url="http://localhost:11434/v1", provider_id=saved["id"])
+    assert asked[-1][2] == "sk-stored-key"                     # editing, same server: the stored key is used
+    ask(kind="openai", base_url="http://127.0.0.1:9999/v1", provider_id=saved["id"])
+    assert asked[-1][2] == ""                                  # another server never receives it
+    ask(kind="openai", base_url="http://localhost:11434/v1", provider_id=saved["id"], api_key="sk-typed")
+    assert asked[-1][2] == "sk-typed"                          # a key typed into the form wins
+
+    failed = ask(kind="openai", base_url="http://localhost:11434/v1", api_key="broken").json()
+    assert failed["models"] == [] and "401" in failed["error"]
+    assert ask(kind="nope", base_url="http://localhost:1/v1").status_code == 422
+    assert ask(kind="openai", base_url="ftp://localhost/v1").status_code == 422
+    assert client.post("/api/llm/models", json={"kind": "openai"}).status_code == 401

@@ -2,7 +2,7 @@
 @import "@fontsource-variable/jetbrains-mono";
 @import "tailwindcss";
 
-/* SysPilot Engine UI.
+/* KernelAgent UI.
 
    Direction
      Product    An operations agent for Linux and SAP fleets: it diagnoses in a chat and changes a host only
@@ -15,28 +15,28 @@
    Colour  One neutral ramp per theme, three text roles, one accent (the brand blue by default), semantic colours
            for meaning only. Borders are hairlines derived from the text colour. No hue gradients, glows or
            coloured shadows of its own. Surfaces are glass over a soft light made from the theme's accent, on
-           the introduction, the sign-in page and inside the app (see "Glass" at the end of this file).
+           the introduction, the token screen and inside the app (see "Glass" at the end of this file).
    Type    Inter for the interface, JetBrains Mono for commands and figures. Weights 400, 500 and 600.
    Motion  One easing curve, three durations, opacity and transform only. Nothing loops unless it is live.
 
-   The values below are the default theme (SysPilot). lib/theme.ts replaces them when another theme is chosen. */
+   The values below are the default theme (KernelAgent, terminal phosphor). lib/theme.ts replaces them when another theme is chosen. */
 
 :root {
-  --page: #0a0f1b;
-  --side: #070b14;
-  --surface: #0f1525;
-  --raised: #161d30;
-  --hover: #1c2439;
-  --fg: #eef2fa;
-  --fg2: #a9b1c4;
-  --muted: #7f88a0;
-  --accent: #2563eb;
-  --accent-fg: #ffffff;
-  --accent-text: #7aa8ff;
-  --ok: #3ccb8e;
-  --warn: #e3b256;
-  --danger: #f0736c;
-  --code: #060a13;
+  --page: #0a0d0b;
+  --side: #070a08;
+  --surface: #0f1511;
+  --raised: #151d18;
+  --hover: #1c2620;
+  --fg: #e8f5ec;
+  --fg2: #b4c8bb;
+  --muted: #86998c;
+  --accent: #22e584;
+  --accent-fg: #04140b;
+  --accent-text: #4ff0a0;
+  --ok: #4ade80;
+  --warn: #fbbf24;
+  --danger: #f87171;
+  --code: #070a08;
 
   --line: color-mix(in srgb, var(--fg) 9%, transparent);
   --line-strong: color-mix(in srgb, var(--fg) 17%, transparent);
@@ -55,21 +55,21 @@
   color-scheme: dark;
 }
 :root[data-mode="light"] {
-  --page: #f6f8fc;
-  --side: #eef2f9;
+  --page: #f6f9f7;
+  --side: #edf3ef;
   --surface: #ffffff;
-  --raised: #f0f3f9;
-  --hover: #e5eaf3;
-  --fg: #0f172a;
-  --fg2: #46526a;
-  --muted: #5e6b82;
-  --accent: #0a58ca;
+  --raised: #e6efe9;
+  --hover: #dbe7df;
+  --fg: #0b1a12;
+  --fg2: #2f4237;
+  --muted: #56695d;
+  --accent: #0f7a46;
   --accent-fg: #ffffff;
-  --accent-text: #0a58ca;
+  --accent-text: #0f7a46;
   --ok: #15803d;
-  --warn: #8a5a00;
-  --danger: #c0352b;
-  --code: #f1f4fa;
+  --warn: #9a5b00;
+  --danger: #dc2626;
+  --code: #edf3ef;
 
   --line: color-mix(in srgb, var(--fg) 11%, transparent);
   --line-strong: color-mix(in srgb, var(--fg) 20%, transparent);
@@ -316,32 +316,32 @@
   animation-timing-function: var(--ease-out);
 }
 
-/* Glass, for the introduction and the sign-in page: translucent surfaces that blur what lies behind them, over a
+/* Glass, for the introduction and the token screen: translucent surfaces that blur what lies behind them, over a
    soft light made from the theme's accent. Opaque where the browser cannot blur, or where the person asks for less
    transparency. Every colour is derived from the theme, so all palettes and both modes get it. */
 :root {
-  --glass: color-mix(in srgb, var(--surface) 56%, transparent);
-  --glass-strong: color-mix(in srgb, var(--surface) 80%, transparent);
-  --glass-line: color-mix(in srgb, var(--fg) 11%, transparent);
-  --glass-line-hover: color-mix(in srgb, var(--fg) 22%, transparent);
-  --glass-shine: color-mix(in srgb, #ffffff 7%, transparent);
-  --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 18px 44px -18px rgb(0 0 0 / 0.6);
-  --glass-shadow-hover: 0 1px 2px rgb(0 0 0 / 0.25), 0 26px 56px -20px rgb(0 0 0 / 0.7);
-  --orb-a: color-mix(in srgb, var(--accent) 34%, transparent);
-  --orb-b: color-mix(in srgb, var(--accent-text) 20%, transparent);
-  --orb-c: color-mix(in srgb, var(--accent) 22%, transparent);
+  --glass: color-mix(in srgb, var(--surface) 42%, transparent);
+  --glass-strong: color-mix(in srgb, var(--surface) 68%, transparent);
+  --glass-line: color-mix(in srgb, var(--fg) 13%, transparent);
+  --glass-line-hover: color-mix(in srgb, var(--accent-text) 32%, transparent);
+  --glass-shine: color-mix(in srgb, #ffffff 12%, transparent);
+  --glass-shadow: 0 2px 6px rgb(0 0 0 / 0.25), 0 20px 50px -18px rgb(0 0 0 / 0.65);
+  --glass-shadow-hover: 0 4px 10px rgb(0 0 0 / 0.3), 0 28px 60px -20px color-mix(in srgb, var(--accent) 24%, rgb(0 0 0 / 0.75));
+  --orb-a: color-mix(in srgb, var(--accent) 38%, transparent);
+  --orb-b: color-mix(in srgb, var(--ok) 28%, transparent);
+  --orb-c: color-mix(in srgb, var(--accent) 26%, transparent);
 }
 :root[data-mode="light"] {
-  --glass: color-mix(in srgb, var(--surface) 62%, transparent);
-  --glass-strong: color-mix(in srgb, var(--surface) 84%, transparent);
-  --glass-line: color-mix(in srgb, var(--fg) 10%, transparent);
-  --glass-line-hover: color-mix(in srgb, var(--fg) 20%, transparent);
-  --glass-shine: color-mix(in srgb, #ffffff 85%, transparent);
-  --glass-shadow: 0 1px 2px rgb(15 23 42 / 0.05), 0 18px 44px -20px rgb(15 23 42 / 0.2);
-  --glass-shadow-hover: 0 1px 2px rgb(15 23 42 / 0.06), 0 26px 56px -22px rgb(15 23 42 / 0.28);
-  --orb-a: color-mix(in srgb, var(--accent) 24%, transparent);
-  --orb-b: color-mix(in srgb, var(--accent-text) 15%, transparent);
-  --orb-c: color-mix(in srgb, var(--accent) 15%, transparent);
+  --glass: color-mix(in srgb, var(--surface) 54%, transparent);
+  --glass-strong: color-mix(in srgb, var(--surface) 76%, transparent);
+  --glass-line: color-mix(in srgb, var(--fg) 11%, transparent);
+  --glass-line-hover: color-mix(in srgb, var(--accent) 28%, transparent);
+  --glass-shine: color-mix(in srgb, #ffffff 90%, transparent);
+  --glass-shadow: 0 1px 3px rgb(15 23 42 / 0.06), 0 18px 44px -20px rgb(15 23 42 / 0.2);
+  --glass-shadow-hover: 0 4px 10px rgb(15 23 42 / 0.08), 0 26px 56px -22px color-mix(in srgb, var(--accent) 20%, rgb(15 23 42 / 0.28));
+  --orb-a: color-mix(in srgb, var(--accent) 26%, transparent);
+  --orb-b: color-mix(in srgb, var(--ok) 18%, transparent);
+  --orb-c: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
 @layer components {
@@ -349,14 +349,14 @@
   .glass-strong {
     border: 1px solid var(--glass-line);
     box-shadow: inset 0 1px 0 var(--glass-shine), var(--glass-shadow);
-    -webkit-backdrop-filter: blur(18px) saturate(150%);
-    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
   }
   .glass {
-    background: var(--glass);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--fg) 7%, var(--glass)), color-mix(in srgb, var(--accent) 4%, var(--glass)));
   }
   .glass-strong {
-    background: var(--glass-strong);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--fg) 5%, var(--glass-strong)), var(--glass-strong));
   }
   /* A card that answers the pointer: it rises a little and its edge brightens. */
   .glass-lift {
@@ -392,6 +392,60 @@
   /* The one thing in the example that waits for a person: the approve button breathes until it is pressed. */
   .cue {
     animation: cue 1.8s var(--ease-out) infinite;
+  }
+
+  /* Brand utilities for the Welcome page */
+  .ka-hero-text {
+    background: linear-gradient(135deg, var(--fg) 15%, var(--accent-text) 60%, var(--ok) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .ka-badge {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, transparent), color-mix(in srgb, var(--ok) 10%, transparent));
+    border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+  .ka-btn-gradient {
+    background: linear-gradient(135deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 60%, var(--ok)) 100%);
+    color: var(--accent-fg);
+    box-shadow: 0 4px 20px color-mix(in srgb, var(--accent) 30%, transparent), 0 2px 10px color-mix(in srgb, var(--ok) 20%, transparent);
+  }
+  .ka-btn-gradient:hover {
+    filter: brightness(1.08);
+    box-shadow: 0 8px 30px color-mix(in srgb, var(--accent) 42%, transparent), 0 4px 18px color-mix(in srgb, var(--ok) 32%, transparent);
+  }
+
+  /* Liquid glass floating navbar & active pill */
+  .liquid-glass {
+    background: linear-gradient(180deg, color-mix(in srgb, #ffffff 10%, transparent) 0%, color-mix(in srgb, var(--surface) 48%, transparent) 100%);
+    border: 1px solid color-mix(in srgb, #ffffff 22%, transparent);
+    box-shadow:
+      inset 0 1px 1px color-mix(in srgb, #ffffff 34%, transparent),
+      inset 0 -1px 1px color-mix(in srgb, #ffffff 10%, transparent),
+      0 14px 36px -10px rgb(0 0 0 / 0.6),
+      0 8px 28px -8px color-mix(in srgb, var(--ok) 24%, transparent);
+    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    backdrop-filter: blur(28px) saturate(190%);
+  }
+  :root[data-mode="light"] .liquid-glass {
+    background: linear-gradient(180deg, color-mix(in srgb, #ffffff 82%, transparent) 0%, color-mix(in srgb, var(--surface) 62%, transparent) 100%);
+    border: 1px solid color-mix(in srgb, var(--fg) 14%, transparent);
+    box-shadow:
+      inset 0 1px 1px #ffffff,
+      0 10px 28px -8px rgb(15 23 42 / 0.14),
+      0 6px 20px -6px color-mix(in srgb, var(--ok) 14%, transparent);
+  }
+  .liquid-glass-pill {
+    background: linear-gradient(180deg, color-mix(in srgb, #ffffff 18%, transparent) 0%, color-mix(in srgb, #ffffff 6%, transparent) 100%);
+    border: 1px solid color-mix(in srgb, #ffffff 26%, transparent);
+    box-shadow:
+      inset 0 1px 1px color-mix(in srgb, #ffffff 40%, transparent),
+      0 2px 10px -2px rgb(0 0 0 / 0.35);
+  }
+  :root[data-mode="light"] .liquid-glass-pill {
+    background: linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--raised) 85%, transparent) 100%);
+    border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
+    box-shadow: 0 2px 8px -2px rgb(15 23 42 / 0.12);
   }
 }
 @keyframes cue {

@@ -1,6 +1,6 @@
 # Optional. Hosts and MCP servers are normally added in the UI (Settings → Hosts, Settings → MCP servers).
 # Use this file instead if you keep your fleet in version control or configuration management:
-# copy it to config/inventory.yaml (git-ignored). Entries from the file are read-only in the UI.
+# copy it to ~/.kernelagent/inventory.yaml (or set KERNELAGENT_INVENTORY). Entries from the file are read-only in the UI.
 # The values below are placeholders from the documentation address range.
 # Secrets can be written inline or referenced as ${ENV_VAR} and supplied through the environment / .env.
 

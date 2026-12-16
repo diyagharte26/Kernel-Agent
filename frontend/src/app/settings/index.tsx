@@ -5,43 +5,41 @@ import { EASE, Empty, IconButton, cx } from "../../components/ui";
 import { useStore, type SettingsTab } from "../../lib/store";
 import { Channels } from "./Channels";
 import { Hosts, Mcp, Model } from "./Connections";
-import { Audit, Incidents, Kb, Notes } from "./Knowledge";
-import { Members } from "./Members";
-import { Installation, Organisation } from "./Organisation";
-import { Appearance, Security } from "./Personal";
+import { Audit, General } from "./General";
+import { Incidents, Kb, Notes } from "./Knowledge";
+import { Appearance } from "./Personal";
+import { Profiles } from "./Profiles";
 import { Skills } from "./Skills";
 
-/* `needs` is the permission a page is offered with; "installation" stands for running the engine. */
-interface Tab { id: SettingsTab; label: string; needs?: string; page: () => ReactNode }
+interface Tab { id: SettingsTab; label: string; page: () => ReactNode }
 const GROUPS: { title: string; tabs: Tab[] }[] = [
   { title: "You", tabs: [
-    { id: "appearance", label: "Appearance", page: () => <Appearance /> },
-    { id: "security", label: "Security", page: () => <Security /> },
+    { id: "appearance", label: "You and appearance", page: () => <Appearance /> },
+  ] },
+  { title: "Agent", tabs: [
+    { id: "profiles", label: "Role profiles", page: () => <Profiles /> },
+    { id: "skills", label: "Skills", page: () => <Skills /> },
   ] },
   { title: "Connections", tabs: [
-    { id: "model", label: "Model providers", needs: "providers", page: () => <Model /> },
+    { id: "model", label: "Model providers", page: () => <Model /> },
     { id: "hosts", label: "Hosts", page: () => <Hosts /> },
     { id: "mcp", label: "Connectors", page: () => <Mcp /> },
-    { id: "channels", label: "Notifications", needs: "channels", page: () => <Channels /> },
+    { id: "channels", label: "Notifications", page: () => <Channels /> },
   ] },
   { title: "Knowledge", tabs: [
-    { id: "skills", label: "Skills", page: () => <Skills /> },
     { id: "incidents", label: "Incident memory", page: () => <Incidents /> },
     { id: "notes", label: "Notes", page: () => <Notes /> },
     { id: "kb", label: "Documentation", page: () => <Kb /> },
   ] },
-  { title: "Organisation", tabs: [
-    { id: "members", label: "Members", needs: "members", page: () => <Members /> },
-    { id: "organisation", label: "Organisation", needs: "org", page: () => <Organisation /> },
-    { id: "audit", label: "Audit log", needs: "audit", page: () => <Audit /> },
-    { id: "installation", label: "Sign-in and mail", needs: "installation", page: () => <Installation /> },
+  { title: "System", tabs: [
+    { id: "general", label: "General", page: () => <General /> },
+    { id: "audit", label: "Audit log", page: () => <Audit /> },
   ] },
 ];
 
 export function Settings() {
-  const { page, open, set, permissions, platformAdmin } = useStore();
-  const groups = GROUPS.map((group) => ({ ...group, tabs: group.tabs.filter((t) => !t.needs || (t.needs === "installation" ? platformAdmin : permissions.includes(t.needs))) }))
-    .filter((group) => group.tabs.length);
+  const { page, open, set } = useStore();
+  const groups = GROUPS;
   const wanted: SettingsTab = page.name === "settings" ? page.tab : "appearance";
   const tab = groups.flatMap((group) => group.tabs).find((t) => t.id === wanted);
   return (
@@ -76,7 +74,7 @@ export function Settings() {
         <div className="min-w-0 flex-1 overflow-y-auto">
           <motion.div key={wanted} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: EASE }}
             className="mx-auto grid w-full max-w-[1120px] grid-cols-[minmax(0,1fr)] content-start gap-5 px-5 py-7 lg:px-10">
-            {tab ? tab.page() : <Empty title="Not open to you">An administrator of your organisation can change this.</Empty>}
+            {tab ? tab.page() : <Empty title="No such page" />}
           </motion.div>
         </div>
       </div>

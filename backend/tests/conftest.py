@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-import os
 import sys
 from pathlib import Path
 
@@ -10,56 +9,24 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from engine import accounts, net  # noqa: E402
-from engine.access import Principal, engine_itself  # noqa: E402
-from engine.app import build_engine  # noqa: E402
-from engine.config import ROOT as ENGINE_ROOT, Settings  # noqa: E402
-from engine.db import Database  # noqa: E402
-from engine.inventory import Host  # noqa: E402
-from engine.llm import LLMResponse, ToolCall  # noqa: E402
-from engine.ssh import CommandResult  # noqa: E402
+from kernelagent import net  # noqa: E402
+from kernelagent.access import Principal, engine_itself  # noqa: E402
+from kernelagent.app import build_engine  # noqa: E402
+from kernelagent.config import ROOT as ENGINE_ROOT, Settings  # noqa: E402
+from kernelagent.inventory import Host  # noqa: E402
+from kernelagent.llm import LLMResponse, ToolCall  # noqa: E402
+from kernelagent.ssh import CommandResult  # noqa: E402
 
 
-OWNER = engine_itself("default")       # somebody who may do everything in the first organisation
-ALICE = Principal("default", "alice", "owner")
-accounts._SCRYPT.update(n=2 ** 12, p=1)       # passwords are still hashed, only faster
-accounts._DUMMY_HASH = accounts.hash_password("nobody")
+OWNER = engine_itself()                 # KernelAgent's own background work
+ALICE = Principal("alice")
 
 
-def test_database_url() -> str:
-    """The database for tests: ENGINE_TEST_DATABASE_URL, or the one next to the engine's own that ./run.sh db makes."""
-    url = os.environ.get("ENGINE_TEST_DATABASE_URL", "")
-    if not url and (ENGINE_ROOT / ".env").is_file():
-        for line in (ENGINE_ROOT / ".env").read_text().splitlines():
-            if line.startswith("ENGINE_DATABASE_URL="):
-                url = line.split("=", 1)[1].strip().rsplit("/", 1)[0] + "/syspilot_test"
-    return url
-
-
-test_database_url.__test__ = False
-
-
-def wipe(url: str) -> None:
-    """Empty the test database. Refuses any other."""
-    assert url.rsplit("/", 1)[-1] == "syspilot_test"
-    db = Database(url, 2)
-    with db._tx() as conn:
-        conn.execute("SELECT set_config('app.retention', 'on', true)")
-        conn.execute("DELETE FROM orgs")
-        conn.execute("DELETE FROM auth_tokens")
-        conn.execute("DELETE FROM platform_settings")
-    db._migrate()
-    db.close()
-
-
-@pytest.fixture
-def database_url() -> str:
-    url = test_database_url()
-    if not url:
-        pytest.skip("no PostgreSQL for tests: run ./run.sh db")
-    wipe(url)
+@pytest.fixture(autouse=True)
+def _isolated(tmp_path, monkeypatch):
+    """No test reads or writes the real ~/.kernelagent."""
+    monkeypatch.setenv("KERNELAGENT_HOME", str(tmp_path / "home"))
     net.OWN.clear()
-    return url
 
 
 class FakeSSH:
@@ -123,11 +90,12 @@ hosts:
 
 
 @pytest.fixture
-def settings(tmp_path, database_url) -> Settings:
+def settings(tmp_path) -> Settings:
     inv = tmp_path / "inventory.yaml"
     inv.write_text(INVENTORY)
-    return Settings(data_dir=tmp_path / "data", inventory_path=inv, builtin_skills_dir=ROOT / "skills",
-                    ui_dir=ENGINE_ROOT / "frontend" / "dist", api_token="test-token", auto_learn=False, database_url=database_url)
+    return Settings(data_dir=tmp_path / "data", inventory_path=inv, allowed_hosts=("testserver",), builtin_skills_dir=ROOT / "skills",
+                    builtin_profiles_dir=ROOT / "profiles", ui_dir=ENGINE_ROOT / "frontend" / "dist", api_token="test-token",
+                    auto_learn=False)
 
 
 @pytest.fixture
@@ -144,45 +112,28 @@ def llm() -> FakeLLM:
 def engine(settings, ssh, llm):
     eng = build_engine(settings, executor=ssh, llm_factory=lambda: llm)
     yield eng
-    eng.platform.close()
+    eng.close()
 
 
 @pytest.fixture
 def outbox(engine, monkeypatch) -> list[dict]:
     """A mail server that keeps what it is given."""
     sent: list[dict] = []
-    engine.platform.mailer.save("mail.example.com", 587, "starttls", "", "syspilot@example.com", None)
+    engine.mailer.save("mail.example.com", 587, "starttls", "", "kernelagent@example.com", None)
 
     async def send(to, subject, text, body_html=""):
         sent.append({"to": to, "subject": subject, "text": text, "html": body_html})
 
-    monkeypatch.setattr(engine.platform.mailer, "send", send)
+    monkeypatch.setattr(engine.mailer, "send", send)
     return sent
 
-
-class Person:
-    """Somebody with a browser: an account, its access token and the refresh cookie."""
-
-    def __init__(self, app_client, engine, name: str, role: str, org_id: str = "default", platform_admin: bool = False):
-        self.password = "correct horse battery"
-        self.user = engine.accounts.create(f"{name}@example.com", name, self.password, role=role, org_id=org_id, verified=True, platform_admin=platform_admin)
-        access, self.refresh = engine.accounts.start_session(engine.platform.db.get_user(self.user["id"]))
-        self.headers = {"Authorization": f"Bearer {access['token']}"}
-        self._client = app_client
-
-    def __call__(self, method: str, path: str, body=None, **headers):
-        return self._client.request(method, path, json=body, headers={**self.headers, **headers})
 
 
 @pytest.fixture
 def client(engine):
     from fastapi.testclient import TestClient
 
-    from engine.app import create_app
+    from kernelagent.app import create_app
     with TestClient(create_app(engine)) as c:
         yield c
 
-
-@pytest.fixture
-def person(client, engine):
-    return lambda name, role="operator", **kw: Person(client, engine, name, role, **kw)

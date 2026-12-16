@@ -4,7 +4,7 @@ description: Triage a SUSE Linux Enterprise High Availability cluster (Pacemaker
 version: 1.0.0
 license: Apache-2.0
 metadata:
-  syspilot:
+  kernelagent:
     category: sap
     tags: [pacemaker, corosync, sbd, stonith, cluster, ha, fencing]
 ---

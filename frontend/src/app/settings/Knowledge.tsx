@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Button, Card, Disclosure, Empty, Note, PageHeader, Status, useAction } from "../../components/ui";
-import { api, type AuditRow, type Incident, type KbHit, type KbStatus, type Memory } from "../../lib/api";
-import { plural, words } from "../../lib/format";
-import { useCan, useStore } from "../../lib/store";
+import { api, type Incident, type KbHit, type KbStatus, type Memory } from "../../lib/api";
+import { plural } from "../../lib/format";
+import { useStore } from "../../lib/store";
 import { Pending, Rows, SectionTitle, td, th, useLoad } from "./shared";
 
 const day = (ts: number) => new Date(ts * 1000).toLocaleDateString();
@@ -11,7 +11,6 @@ const day = (ts: number) => new Date(ts * 1000).toLocaleDateString();
 
 function IncidentRow({ incident, onForget }: { incident: Incident; onForget: () => void }) {
   const confirm = useStore((s) => s.confirm);
-  const canEdit = useCan("knowledge");
   const parts: [string, string | null][] = [
     ["Symptom", incident.symptom], ["Cause", incident.cause], ["Resolution", incident.resolution], ["Lesson", incident.lesson],
     ["Plan", incident.approval_id], ["Recorded by", incident.source],
@@ -39,7 +38,7 @@ function IncidentRow({ incident, onForget }: { incident: Incident; onForget: () 
             <div key={label} className="contents"><dt className="text-muted">{label}</dt><dd className="min-w-0 break-words whitespace-pre-wrap text-fg2">{text}</dd></div>
           ))}
         </dl>
-        {canEdit && <div className="mt-3 flex justify-end"><Button size="sm" variant="danger" onClick={() => void forget()}>Forget</Button></div>}
+        <div className="mt-3 flex justify-end"><Button size="sm" variant="danger" onClick={() => void forget()}>Forget</Button></div>
       </Disclosure>
     </div>
   );
@@ -98,19 +97,16 @@ function NoteBox({ title, about, stored, limit, path, editable }: { title: strin
 
 export function Notes() {
   const { data, error } = useLoad<Memory>("/api/memory");
-  const canEdit = useCan("knowledge");
   if (!data) return <Pending error={error} />;
   return (
     <>
       <PageHeader title="Notes">
         Short facts the agent keeps in mind in every chat. It adds to them itself, replaces what is outdated, and has to stay within the limit. A chat that is already open keeps the notes it started with.
       </PageHeader>
-      <NoteBox title="About the environment" path="/api/memory" editable={canEdit} stored={data.text} limit={data.limit}
-        about={`Shared by everybody in the organisation, such as SIDs or the cluster layout.${canEdit ? "" : " An administrator can edit them."}`} />
-      {data.has_personal && (
-        <NoteBox title="About you" path="/api/memory/personal" editable stored={data.personal} limit={data.personal_limit}
-          about="Only used in your own chats and tasks, such as how you like reports." />
-      )}
+      <NoteBox title="About the environment" path="/api/memory" editable stored={data.text} limit={data.limit}
+        about="Facts about your fleet, such as SIDs or the cluster layout." />
+      <NoteBox title="About you" path="/api/memory/personal" editable stored={data.personal} limit={data.personal_limit}
+        about="How you like to work, such as how you like reports." />
     </>
   );
 }
@@ -130,7 +126,7 @@ export function Kb() {
   return (
     <>
       <PageHeader title="Documentation">
-        {data.chunks.toLocaleString()} sections of official SUSE documentation are indexed on the engine host. The agent searches them and cites the page it used. Rebuild the index with <span className="font-mono text-[13px]">./run.sh ingest</span>
+        {data.chunks.toLocaleString()} sections of official SUSE documentation are indexed on this machine. The agent searches them and cites the page it used. Rebuild the index with <span className="font-mono text-[13px]">kernelagent ingest</span>
       </PageHeader>
       <form onSubmit={search} className="flex gap-2">
         <input type="search" className="control" placeholder="register former primary as secondary" aria-label="Search the documentation" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -166,73 +162,6 @@ export function Kb() {
           </tbody>
         </table>
       </div>
-    </>
-  );
-}
-
-/* ── audit log ───────────────────────────────────────────────────────────── */
-
-/* A value of an audit entry in words: a list, or what something was changed from and to. */
-function show(value: unknown): string {
-  if (Array.isArray(value)) return value.map(show).join(", ") || "none";
-  if (value && typeof value === "object") {
-    const entry = value as Record<string, unknown>;
-    if ("from" in entry && "to" in entry) return `${show(entry.from)} → ${show(entry.to)}`;
-    return Object.entries(entry).map(([key, inner]) => `${words(key)} ${show(inner)}`).join(", ");
-  }
-  return value === true ? "yes" : value === false ? "no" : String(value ?? "none");
-}
-
-function auditDetail(row: AuditRow): { mono: boolean; text: string } {
-  const d = row.detail || {};
-  if (typeof d.command === "string") return { mono: true, text: `${([] as unknown[]).concat(d.hosts ?? []).join(", ")} $ ${d.command}` };
-  const text = Object.entries(d).map(([key, value]) => `${words(key)}: ${show(value)}`).join(" · ");
-  return { mono: false, text };
-}
-
-export function Audit() {
-  const [limit, setLimit] = useState(200);
-  const { data, error } = useLoad<AuditRow[]>(`/api/audit?limit=${limit}`);
-  const [query, setQuery] = useState("");
-  const check = useAction();
-  if (!data) return <Pending error={error} />;
-  const wanted = query.trim().toLowerCase();
-  const rows = data.filter((row) => !wanted || `${row.actor} ${row.ip ?? ""} ${row.action} ${auditDetail(row).text}`.toLowerCase().includes(wanted));
-  const verify = () => void check.run(async () => {
-    const result = await api<{ ok: boolean; entries: number; broken_at: number | null }>("/api/audit/verify");
-    if (!result.ok) throw new Error(`Entry ${result.broken_at} does not fit the one before it: the log was changed outside the engine`);
-    return `${result.entries.toLocaleString()} entries checked, none changed or missing`;
-  }, "Checking");
-  return (
-    <>
-      <PageHeader title="Audit log" actions={<Button busy={check.busy} onClick={verify}>Verify the log</Button>}>
-        Sign-ins, changes of settings, every command the agent ran and every decision on a plan, newest first. Each entry is chained to the one before it, so a change made behind the engine's back shows up.
-      </PageHeader>
-      <Note state={check.state}>{check.text}</Note>
-      <input type="search" className="control" placeholder="Filter by person, action, host or command" aria-label="Filter the audit log" value={query} onChange={(e) => setQuery(e.target.value)} />
-      {rows.length === 0 ? <Empty title={wanted ? "No entry matches" : "Nothing recorded yet"} /> : (
-        <div className="pane overflow-x-auto rounded-2xl border border-line bg-surface">
-          <table className="w-full min-w-[560px] table-fixed border-collapse">
-            <thead><tr className="border-b border-line"><th className={`${th} w-[120px]`}>When</th><th className={`${th} w-[190px]`}>Who</th><th className={th}>What</th></tr></thead>
-            <tbody className="[&>tr+tr]:border-t [&>tr+tr]:border-line">
-              {rows.map((row, i) => {
-                const detail = auditDetail(row);
-                return (
-                  <tr key={i}>
-                    <td className={`${td} text-xs text-muted tabular-nums`}>{new Date(row.ts * 1000).toLocaleString()}</td>
-                    <td className={`${td} break-words`}>{row.actor}{row.ip && <span className="block font-mono text-[11.5px] text-muted">{row.ip}</span>}</td>
-                    <td className={`${td} [overflow-wrap:anywhere]`}>
-                      <span className="font-mono text-[12.5px]">{row.action}</span>
-                      {detail.text && <span className={`mt-0.5 block text-fg2 ${detail.mono ? "font-mono text-[12.5px]" : "text-[13px]"}`}>{detail.text}</span>}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {data.length >= limit && limit < 1000 && <div className="flex justify-center"><Button onClick={() => setLimit(1000)}>Show up to 1,000 entries</Button></div>}
     </>
   );
 }
