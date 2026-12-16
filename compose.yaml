@@ -1,0 +1,18 @@
+# KernelAgent in one container:  docker compose up -d   (or: podman compose up -d)
+# Then get the link to the web UI:  docker compose exec kernelagent kernelagent open --no-browser
+services:
+  kernelagent:
+    image: ghcr.io/diyagharte2610/kernelagent:latest
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8010:8010"      # this machine only; for other machines, put a TLS reverse proxy in front
+    volumes:
+      - kernelagent-data:/data     # chats, settings, encrypted credentials and the local token
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  kernelagent-data:

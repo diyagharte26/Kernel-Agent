@@ -19,8 +19,6 @@ jobs:
       matrix:
         os: [ubuntu-latest]
         python: ["3.11", "3.12", "3.13"]
-        include:
-          - { os: macos-latest, python: "3.12" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -53,6 +51,16 @@ jobs:
       - run: npm test
       - run: npm run typecheck
       - run: npm run build
+
+  image:
+    name: Container image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and smoke test
+        run: |
+          docker build -t kernelagent:test .
+          docker run --rm --read-only --tmpfs /tmp --tmpfs /data:uid=10001,gid=10001 --cap-drop ALL kernelagent:test profiles list
 
   security:
     name: Known vulnerabilities in dependencies

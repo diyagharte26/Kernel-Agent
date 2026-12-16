@@ -1,51 +1,41 @@
 # Getting started
 
-This page takes you from download to a first answer. KernelAgent runs on your own machine (a laptop or an admin
-box) and keeps everything it stores in `~/.kernelagent`.
+This page takes you from download to a first answer. KernelAgent runs on one Linux machine (your own, or an admin
+host). Run by hand, it keeps everything it stores in `~/.kernelagent`.
 
 ## What you need
 
 | Requirement | Why |
 |---|---|
-| Linux (x86_64 or arm64), macOS (Apple silicon or Intel) or Windows (x86_64) | The standalone binary. From source: Python 3.11 or newer |
+| Linux (x86_64 or arm64) with glibc 2.31+, or Docker / Podman | The package or the container image. From source: Python 3.11 or newer |
 | An LLM endpoint and key, with tool calling | The agent's model |
 | Network access to your hosts (SSH) and connectors (HTTP) | What the agent reads from |
 | Access to documentation.suse.com on first start | To build the local documentation index (optional) |
 
-No database server, container runtime or Node is needed.
+No database server or Node is needed.
 
 ## 1. Install
 
-### The binary
+### As a service or a container
 
-Download the archive for your platform from the
-[latest release](https://github.com/diyagharte2610/KernelAgent/releases/latest). It holds one file with the
+For an admin host, use the RPM, the install script or the container image: see
+[Install in the README](../README.md#install) and [Deploy on a Linux server](deploy-linux.md). The service or
+container is then already running, so skip to **Open the link** below with `sudo kernelagent open --no-browser`
+(container: `docker exec kernelagent kernelagent open --no-browser`).
+
+### The archive, run by hand
+
+Download the archive for your platform (`linux-x86_64` or `linux-arm64`) from the
+[latest release](https://github.com/diyagharte2610/KernelAgent/releases/latest). It holds the program folder with the
 server, the terminal client, the web UI, the built-in skills and the built-in role profiles.
 
-| Platform | File |
-|---|---|
-| Linux x86_64 | `kernelagent-<version>-linux-x86_64.tar.gz` |
-| Linux arm64 | `kernelagent-<version>-linux-arm64.tar.gz` |
-| macOS Apple silicon | `kernelagent-<version>-macos-arm64.tar.gz` |
-| macOS Intel | `kernelagent-<version>-macos-x86_64.tar.gz` |
-| Windows x86_64 | `kernelagent-<version>-windows-x86_64.zip` |
-
-Each archive has a `.sha256` file next to it.
-
 ```bash
-sha256sum -c kernelagent-*-linux-x86_64.tar.gz.sha256      # macOS: shasum -a 256 -c …
+sha256sum -c kernelagent-*-linux-x86_64.tar.gz.sha256
 tar -xzf kernelagent-*-linux-x86_64.tar.gz
-sudo mv kernelagent-*/kernelagent /usr/local/bin/
+sudo mkdir -p /opt/kernelagent && sudo cp -a kernelagent-*-linux-x86_64/. /opt/kernelagent/
+sudo ln -sf /opt/kernelagent/kernelagent /usr/local/bin/kernelagent
 kernelagent --version
 ```
-
-On macOS the binary is not signed. Before the first start, remove the quarantine flag:
-
-```bash
-xattr -d com.apple.quarantine /usr/local/bin/kernelagent
-```
-
-On Windows, unpack the zip and run `kernelagent.exe` from PowerShell.
 
 ### From source
 

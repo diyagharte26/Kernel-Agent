@@ -20,7 +20,7 @@ without your approval. A role profile gives it a job and limits what it may do. 
 | Memory | Incident records of past work, recalled in later chats; curated notes about your environment and about you |
 | Audit | A hash-chained log of configuration changes, agent runs, commands and decisions |
 | Interfaces | Web UI, terminal client and HTTP API, all with the same rules |
-| Install | One binary for Linux, macOS and Windows; state in one SQLite file under `~/.kernelagent` |
+| Install | RPM, install script or container image for Linux; state in one SQLite file |
 
 ## Asking questions
 

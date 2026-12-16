@@ -9,10 +9,10 @@
 [![CI](https://github.com/diyagharte2610/KernelAgent/actions/workflows/ci.yml/badge.svg)](https://github.com/diyagharte2610/KernelAgent/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/diyagharte2610/KernelAgent?include_prereleases&sort=semver)](https://github.com/diyagharte2610/KernelAgent/releases)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
-![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-informational)
+![Platforms](https://img.shields.io/badge/platforms-SLES%20%7C%20openSUSE%20%7C%20Debian%20%7C%20Ubuntu%20%7C%20RHEL-informational)
 [![Stars](https://img.shields.io/github/stars/diyagharte2610/KernelAgent?style=social)](https://github.com/diyagharte2610/KernelAgent/stargazers)
 
-[Install](#install) · [Linux server](#on-a-linux-server-sles-sap-mlm) · [Role profiles](#role-profiles) · [Quick start](#quick-start) · [Safety](#safety) · [Docs](#documentation) · [Contributing](CONTRIBUTING.md)
+[Install](#install) · [Docker](#docker-or-podman) · [Role profiles](#role-profiles) · [Quick start](#quick-start) · [Safety](#safety) · [Docs](#documentation) · [Contributing](CONTRIBUTING.md)
 
 <a href="docs/media/kernelagent-demo.mp4">
   <img src="docs/media/kernelagent-demo.gif" alt="KernelAgent demo: asking about a cluster, getting evidence, approving a fix" width="760">
@@ -24,13 +24,13 @@
 
 ---
 
-KernelAgent is a single binary that runs on your laptop or an admin box. It reads live state from your monitoring
+KernelAgent runs on one Linux admin host, as a system package or a container. It reads live state from your monitoring
 over **MCP**, runs **read-only SSH diagnostics** on your hosts, looks things up in the **official SUSE
 documentation**, and writes **root-cause reports**. When something needs fixing, it **proposes a plan** with backups,
 snapshots and rollback, and nothing runs until you approve it.
 
 Bring any model: **OpenAI, Anthropic, OpenRouter, Ollama**, or any OpenAI-compatible endpoint with tool calling.
-Your data stays in one SQLite file in `~/.kernelagent`. There's no account, no server to deploy and no telemetry.
+Your data stays on that host, in one SQLite file. There's no account, no database server and no telemetry.
 
 ## Why KernelAgent
 
@@ -49,59 +49,28 @@ Your data stays in one SQLite file in `~/.kernelagent`. There's no account, no s
 - 📄 **RCA reports.** Timeline, quoted evidence, root cause and prevention, downloadable as Markdown or PDF.
 - ⏰ **Scheduled checks.** A morning fleet health report or a nightly capacity forecast, each run under a role
   profile, with results sent to email or Microsoft Teams.
-- 🖥️ **Web UI, terminal client and HTTP API**, all in one binary for Linux, macOS and Windows.
+- 🖥️ **Web UI, terminal client and HTTP API**, in one program for any Linux distribution.
 
 ![The start screen: setup steps, connectors, runbooks, the documentation index and first questions](docs/images/overview.png)
 
 ## Install
 
-Download the binary for your platform from the
-[latest release](https://github.com/diyagharte2610/KernelAgent/releases/latest). It includes the web UI, the
-runbooks and the role profiles, and doesn't need Python or Node.
+Install KernelAgent **once, on one admin host**. It reaches your machines over SSH, and nothing is installed on them.
+Pick the way that fits the host:
 
-| Platform | File |
+| Admin host | Install with |
 |---|---|
-| SLES 15 SP5+, SLES 16, openSUSE (RPM with a systemd service) | `kernelagent-<version>-0.x86_64.rpm`, `…aarch64.rpm` |
-| Linux x86_64 | `kernelagent-<version>-linux-x86_64.tar.gz` |
-| Linux arm64 | `kernelagent-<version>-linux-arm64.tar.gz` |
-| macOS Apple silicon | `kernelagent-<version>-macos-arm64.tar.gz` |
-| macOS Intel | `kernelagent-<version>-macos-x86_64.tar.gz` |
-| Windows x86_64 | `kernelagent-<version>-windows-x86_64.zip` |
+| SLES 15 SP5+, SLES 16, SLES for SAP, openSUSE | [RPM](#sles-and-opensuse-the-rpm) with a systemd service |
+| Debian, Ubuntu, RHEL and others with glibc 2.31+ | [Install script](#other-distributions-the-install-script) with the same service |
+| Anything with Docker or Podman | [Container image](#docker-or-podman) |
 
-**Linux** (the archive holds the program folder and an install script)
+All builds are for x86_64 and arm64. They include the web UI, the runbooks and the role profiles.
 
-```bash
-tar -xzf kernelagent-*-linux-x86_64.tar.gz
-./kernelagent-*/kernelagent --version             # run it in place, or install it as a service:
-sudo ./kernelagent-*/install.sh
-```
+### SLES and openSUSE: the RPM
 
-**macOS**
+Download the RPM from the [latest release](https://github.com/diyagharte2610/KernelAgent/releases/latest), then:
 
 ```bash
-tar -xzf kernelagent-*-macos-arm64.tar.gz          # or macos-x86_64
-sudo mv kernelagent-*/kernelagent /usr/local/bin/
-kernelagent --version
-```
-
-On macOS, the first time, allow the unsigned binary with `xattr -d com.apple.quarantine /usr/local/bin/kernelagent`.
-
-**Windows (PowerShell)**
-
-```powershell
-Expand-Archive kernelagent-*-windows-x86_64.zip -DestinationPath $HOME\kernelagent
-& "$HOME\kernelagent\kernelagent-*\kernelagent.exe" --version
-```
-
-Every release asset has a `.sha256` file next to it so you can check the download.
-
-### On a Linux server (SLES, SAP, MLM)
-
-SAP HANA, Pacemaker clusters and SUSE Multi-Linux Manager run on Linux, and KernelAgent runs next to them as a
-systemd service on one admin host. It reaches your machines over SSH, and nothing is installed on them.
-
-```bash
-# SLES 15 SP5 and newer, SLES 16, SLES for SAP Applications, openSUSE
 sudo zypper install --allow-unsigned-rpm ./kernelagent-*.rpm
 sudo systemctl enable --now kernelagent
 sudo kernelagent open --no-browser            # the link to the web UI, with the access token
@@ -110,18 +79,36 @@ sudo kernelagent open --no-browser            # the link to the web UI, with the
 ssh -L 8010:127.0.0.1:8010 admin-host
 ```
 
-On Debian, Ubuntu, RHEL and other distributions with glibc 2.31 or newer, the install script does the same:
+### Other distributions: the install script
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/diyagharte2610/KernelAgent/main/packaging/linux/install.sh | sudo sh
 ```
 
-The service runs as its own `kernelagent` user in a hardened systemd sandbox, with settings in
-`/etc/kernelagent/kernelagent.env` and data in `/var/lib/kernelagent`. See
+The service from the RPM or the script runs as its own `kernelagent` user in a hardened systemd sandbox, with
+settings in `/etc/kernelagent/kernelagent.env` and data in `/var/lib/kernelagent`. See
 [Deploy on a Linux server](docs/deploy-linux.md) for HTTPS, upgrades, Multi-Linux Manager channels and a zypper
-repository.
+repository. Every release file has a `.sha256` next to it.
 
-**From source** (Python 3.11 or newer):
+### Docker or Podman
+
+```bash
+docker run -d --name kernelagent --restart unless-stopped \
+  -p 127.0.0.1:8010:8010 -v kernelagent-data:/data \
+  ghcr.io/diyagharte2610/kernelagent:latest
+
+docker exec kernelagent kernelagent open --no-browser     # the link to the web UI
+```
+
+`podman` takes the same commands. [compose.yaml](compose.yaml) adds a read-only filesystem and drops all
+capabilities: `docker compose up -d`. To build the image yourself: `docker build -t kernelagent .`
+
+Keep the port published on `127.0.0.1`. Your data, including encrypted credentials, lives in the
+`kernelagent-data` volume.
+
+### From source
+
+With Python 3.11 or newer:
 
 ```bash
 git clone https://github.com/diyagharte2610/KernelAgent.git
@@ -131,12 +118,9 @@ cd KernelAgent
 
 ## Quick start
 
-```bash
-kernelagent serve
-```
-
-This opens the web UI at `http://127.0.0.1:8010`. The link contains a local access token, which is created once and
-stored in `~/.kernelagent/api_token`. A short setup asks for three things, and you can skip any of them:
+With a package or the container, KernelAgent is already running. From source, start it with `kernelagent serve`.
+Open the link to the web UI at `http://127.0.0.1:8010`. It contains a local access token, which is created once and
+stored in the data folder. A short setup asks for three things, and you can skip any of them:
 
 1. **A model.** Your API key, or a local endpoint such as Ollama.
 2. **A host.** A machine KernelAgent may log in to over SSH.
@@ -176,7 +160,6 @@ Choose a profile under **Act as** when you start a chat in the web UI, or from t
 
 ![The Act as menu: each role with what it does and whether it may propose changes](docs/images/act-as.png)
 
-
 ```bash
 kernelagent profiles list
 kernelagent chat -p cluster-doctor
@@ -188,7 +171,7 @@ kernelagent chat -p cluster-doctor
 ```bash
 kernelagent profiles new k8s-rca          # writes k8s-rca.md from a template
 $EDITOR k8s-rca.md
-kernelagent profiles add k8s-rca.md       # installs it into ~/.kernelagent/profiles/
+kernelagent profiles add k8s-rca.md       # installs it (use sudo with the service)
 ```
 
 ```markdown
@@ -207,7 +190,7 @@ then the node. Separate symptom from cause, and always finish with an RCA report
 ```
 
 You can also create and edit profiles in the web UI under **Settings → Profiles**. A file in
-`~/.kernelagent/profiles/` with the same name as a built-in profile replaces the built-in one. Scheduled tasks can
+`profiles/` in the data folder with the same name as a built-in profile replaces the built-in one. Scheduled tasks can
 run under a profile too, for example a nightly `capacity-planner` report.
 
 ## How it works
@@ -223,7 +206,7 @@ you ── chat (+ role profile) ──▶ agent loop ──▶ tools ─┬─ 
 ```
 
 KernelAgent is one Python process (FastAPI) that runs the agent and serves the UI. It keeps its state in SQLite (WAL
-mode, with FTS5 for incident and documentation search) under `~/.kernelagent`. It doesn't need a database server,
+mode, with FTS5 for incident and documentation search) in its data folder. It doesn't need a database server,
 a message broker or workers. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Safety
@@ -246,13 +229,14 @@ a message broker or workers. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
   request size limits and SSRF checks on every address it connects to.
 - **Secrets** are encrypted at rest, never shown to the model, and masked in command output.
 - **The audit log** is hash-chained, so you can check that no entry was changed afterwards.
-- **Supply chain.** CI scans dependencies weekly, and release binaries come with SHA-256 checksums and signed build
+- **Supply chain.** CI scans dependencies weekly, and release files come with SHA-256 checksums and signed build
   provenance (`gh attestation verify <file> --repo diyagharte2610/KernelAgent`).
 
 **What KernelAgent doesn't protect for you:**
 
 - **Command output goes to the model you configure.** Use a model you're allowed to send that output to.
-- **`~/.kernelagent` holds the credentials for your fleet.** Keep it private.
+- **The data folder holds the credentials for your fleet** (`/var/lib/kernelagent` for the service, the `/data`
+  volume for the container, `~/.kernelagent` from source). Keep it private.
 - **KernelAgent listens on 127.0.0.1 by default.** If you expose it to a network, put TLS in front of it.
 
 See [docs/security.md](docs/security.md) for details. To report a vulnerability, see [SECURITY.md](SECURITY.md).
@@ -292,6 +276,7 @@ kernelagent --help                            # every command
 | `cd frontend && npm ci && npm test && npm run typecheck` | UI tests and type check |
 | `./run.sh ui` | Rebuild the UI into `frontend/dist/` |
 | `./run.sh binary` | Build the standalone binary with PyInstaller |
+| `docker build -t kernelagent .` | Build the container image |
 | `docker run --rm -v "$PWD:/src" -w /src -e VERSION=v0.1.0 registry.suse.com/bci/bci-base:15.5 packaging/linux/build.sh` | Build the Linux archive and the RPM, as a release does |
 
 ```
@@ -300,12 +285,13 @@ backend/profiles/      built-in role profiles
 backend/skills/        built-in runbooks (sap/, linux/, reports/)
 backend/tests/         backend tests
 frontend/              the web UI (React, TypeScript, Vite); the built UI in frontend/dist/ is committed
+Dockerfile             the container image (compose.yaml runs it)
 packaging/             PyInstaller spec; linux/ systemd unit, install script, build; rpm/ the RPM spec
 marketing-video/       the demo video (Remotion)
 ```
 
-To release, push a tag such as `v0.1.0`. [The release workflow](.github/workflows/release.yml) builds the binaries for
-all five platforms and the RPMs, and attaches them to a GitHub release.
+To release, push a tag such as `v0.1.0`. [The release workflow](.github/workflows/release.yml) builds the Linux archives,
+the RPMs and the container image for x86_64 and arm64.
 
 ## Contributing
 

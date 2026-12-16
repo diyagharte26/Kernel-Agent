@@ -66,6 +66,21 @@ archive (`sudo ./install.sh`), without downloading. Read it first if you prefer:
 | `--no-start` | install, but don't enable or start the service |
 | `--uninstall` | remove the program and the service, keep the settings and the data |
 
+### Any distribution: the container image
+
+```bash
+docker run -d --name kernelagent --restart unless-stopped \
+  -p 127.0.0.1:8010:8010 -v kernelagent-data:/data \
+  ghcr.io/diyagharte2610/kernelagent:latest
+docker exec kernelagent kernelagent open --no-browser
+```
+
+`podman` takes the same commands. The process runs as an unprivileged user (uid 10001) and everything it stores is in
+the `/data` volume; back that up. [compose.yaml](../compose.yaml) adds a read-only filesystem, drops all capabilities
+and forbids new privileges. Settings are `KERNELAGENT_*` environment variables (`-e`). Behind a reverse proxy, set
+`KERNELAGENT_ALLOWED_HOSTS` and `KERNELAGENT_PUBLIC_URL` to its name. Upgrade by pulling the new image and
+recreating the container; the volume stays. The rest of this page is about the RPM and the install script.
+
 ## Open the web UI
 
 KernelAgent listens on 127.0.0.1, so only the admin host itself can reach it. Get the link with the access token:

@@ -28,7 +28,7 @@ body:
     id: platform
     attributes:
       label: Platform
-      options: [Linux x86_64, Linux arm64, macOS Apple silicon, macOS Intel, Windows, From source]
+      options: [RPM (SLES / openSUSE), Install script (other Linux), Container image, From source]
     validations:
       required: true
   - type: input

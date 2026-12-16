@@ -1,0 +1,11 @@
+# Allow list: only what the Dockerfile copies reaches the build, so no local data or secret can end up in an image.
+**
+!backend/requirements.txt
+!backend/kernelagent
+!backend/skills
+!backend/profiles
+!frontend/dist
+!LICENSE
+**/__pycache__
+**/.*_cache
+**/.env*

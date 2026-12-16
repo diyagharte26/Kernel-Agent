@@ -61,7 +61,7 @@ const DISTROS = ["SLES 15 SP5 and newer", "SLES 16", "SLES for SAP Applications"
 
 const DEPLOY_STEPS: { icon: LucideIcon; title: string; text: string }[] = [
   { icon: Package, title: "Install the package on one admin host",
-    text: "The RPM from the release page. Other distributions with glibc 2.31 or newer use the install script." },
+    text: "The RPM from the release page. Other distributions use the install script or the container image." },
   { icon: Server, title: "Start the service",
     text: "A hardened systemd unit, running as its own kernelagent user. Settings go in /etc/kernelagent/kernelagent.env." },
   { icon: Network, title: "Reach the fleet over SSH",
@@ -131,7 +131,7 @@ const SECURITY: { icon: LucideIcon; text: string }[] = [
 ];
 const RUN_IT: { icon: LucideIcon; text: string }[] = [
   { icon: Package, text: "RPM and systemd service for SLES and openSUSE" },
-  { icon: Boxes, text: "One binary for Linux, macOS and Windows" },
+  { icon: Boxes, text: "Container image for Docker and Podman" },
   { icon: LockKeyhole, text: "Listens on 127.0.0.1, with a local token" },
   { icon: SquareTerminal, text: "From source with ./run.sh" },
 ];

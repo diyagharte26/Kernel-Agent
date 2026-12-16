@@ -15,7 +15,7 @@ KernelAgent reads, in this order, and the first value found wins:
 
 1. the real environment;
 2. `.env` in the folder you start it from;
-3. `/etc/kernelagent/kernelagent.env`, on Linux and macOS: the settings of a server install (see
+3. `/etc/kernelagent/kernelagent.env`: the settings of a server install (see
    [Deploy on a Linux server](deploy-linux.md)). A user who can't read it is not affected by it;
 4. `~/.kernelagent/.env` (or `.env` in `KERNELAGENT_HOME`).
 
@@ -89,7 +89,7 @@ the `kernelagent` user, so nothing in it ends up owned by root.
 
 ## The data folder
 
-`~/.kernelagent` unless `KERNELAGENT_HOME` says otherwise (on Windows `%USERPROFILE%\.kernelagent`). KernelAgent
+`~/.kernelagent` unless `KERNELAGENT_HOME` says otherwise. KernelAgent
 creates it on first start and makes it readable for your user only. It holds the credentials for your fleet:
 protect and back it up like a password store.
 

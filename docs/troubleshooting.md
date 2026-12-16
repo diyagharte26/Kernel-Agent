@@ -17,7 +17,6 @@ says.
 
 | Symptom | Cause | What to do |
 |---|---|---|
-| macOS: "cannot be opened because the developer cannot be verified", or the process is killed at once | The binary is not signed and carries the quarantine flag from the download | `xattr -d com.apple.quarantine /usr/local/bin/kernelagent` (the path where you put it) |
 | "address already in use" for port 8010 | Another program, or another KernelAgent, listens there | Stop it, or start with `kernelagent serve --port 8020` (or `KERNELAGENT_PORT`). Check with `lsof -i :8010` or `ss -ltnp` |
 | "KernelAgent cannot start: …" | The data folder cannot be created or read, or a file in it is damaged | Check that `~/.kernelagent` (or `KERNELAGENT_HOME`) is writable for your user |
 | `./run.sh` fails while creating `.venv` | No Python 3.11 or newer, or no `venv` module | Install Python 3.11+ with `venv` (or install `uv`), delete `.venv` and run again |

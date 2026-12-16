@@ -1,8 +1,8 @@
-# PyInstaller spec for the standalone KernelAgent binary (Windows, Linux, macOS).
+# PyInstaller spec for the standalone KernelAgent binary (Linux).
 #   pip install -r backend/requirements.txt pyinstaller
 #   (cd frontend && npm ci && npm run build)        # only when frontend/dist is missing or outdated
 #   pyinstaller packaging/kernelagent.spec --noconfirm
-# The result is dist/kernelagent (dist/kernelagent.exe on Windows): one file with the server, the CLI, the web UI,
+# The result is dist/kernelagent: one file with the server, the CLI, the web UI,
 # the built-in skills and the built-in role profiles. With KERNELAGENT_ONEDIR=1 it is a folder instead,
 # dist/kernelagent/, as the Linux packages ship it (packaging/linux/build.sh).
 import os
@@ -20,7 +20,7 @@ datas = [
     (str(BACKEND / "kernelagent" / "kb" / "sources.yaml"), "kernelagent/kb"),
 ]
 datas += collect_data_files("fpdf")          # fonts for PDF reports
-datas += collect_data_files("tzdata")        # time zones for scheduled tasks on Windows
+datas += collect_data_files("tzdata")        # time zones for scheduled tasks
 
 hiddenimports = (collect_submodules("uvicorn") + collect_submodules("kernelagent") + collect_submodules("rich")
                  + ["tzdata"])

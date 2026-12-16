@@ -73,7 +73,7 @@ their credentials) is entered at runtime and stored encrypted; nothing of that k
 | Storage | `backend/kernelagent/db.py`, `backend/kernelagent/schema.py`, `backend/kernelagent/crypto.py` | SQLite in `state.db`, numbered migrations applied at start; secrets encrypted with Fernet |
 | Web UI | `frontend/` → `frontend/dist/` | React 19, TypeScript, Vite, Tailwind v4. Built into `frontend/dist/`, which KernelAgent serves (bundled into the binary). Token screen, guided setup, start screen with roles, chat, approvals, scheduled tasks, settings |
 | Terminal client | `backend/kernelagent/cli.py`, `./kernelagent` | The same HTTP API as the web UI: chat (with `-p` and `/profile`), approvals, profiles, skills, connections. Starts a server in-process when none is running |
-| Binary | `packaging/kernelagent.spec`, `.github/workflows/release.yml` | PyInstaller builds one file with the server, CLI, web UI, built-in skills and profiles for Linux, macOS and Windows |
+| Binary | `packaging/kernelagent.spec`, `.github/workflows/release.yml` | PyInstaller builds the server, CLI, web UI, built-in skills and profiles for Linux; `Dockerfile` puts the same into a container image |
 
 There is no database server, no message broker, no worker process and no second agent. Long-running work
 (executing a plan, a scheduled task, the background review) runs as asyncio tasks inside the same process. The
