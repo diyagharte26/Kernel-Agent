@@ -119,7 +119,7 @@ jobs:
           merge-multiple: true
       # Signed build provenance: anyone can check that a binary was built here from this tag, with
       #   gh attestation verify kernelagent-<version>-<platform>.tar.gz --repo <owner>/KernelAgent
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
             artifacts/kernelagent-*.tar.gz
