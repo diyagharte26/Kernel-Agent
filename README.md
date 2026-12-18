@@ -6,11 +6,11 @@
 
 **An open-source AI SRE for Linux and SAP fleets. Give it a role, point it at your hosts, and ask in plain English.**
 
-[![CI](https://github.com/diyagharte2610/KernelAgent/actions/workflows/ci.yml/badge.svg)](https://github.com/diyagharte2610/KernelAgent/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/diyagharte2610/KernelAgent?include_prereleases&sort=semver)](https://github.com/diyagharte2610/KernelAgent/releases)
+[![CI](https://github.com/diyagharte26/Kernel-Agent/actions/workflows/ci.yml/badge.svg)](https://github.com/diyagharte26/Kernel-Agent/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/diyagharte26/Kernel-Agent?include_prereleases&sort=semver)](https://github.com/diyagharte26/Kernel-Agent/releases)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 ![Platforms](https://img.shields.io/badge/platforms-SLES%20%7C%20openSUSE%20%7C%20Debian%20%7C%20Ubuntu%20%7C%20RHEL-informational)
-[![Stars](https://img.shields.io/github/stars/diyagharte2610/KernelAgent?style=social)](https://github.com/diyagharte2610/KernelAgent/stargazers)
+[![Stars](https://img.shields.io/github/stars/diyagharte26/Kernel-Agent?style=social)](https://github.com/diyagharte26/Kernel-Agent/stargazers)
 
 [Install](#install) · [Docker](#docker-or-podman) · [Role profiles](#role-profiles) · [Quick start](#quick-start) · [Safety](#safety) · [Docs](#documentation) · [Contributing](CONTRIBUTING.md)
 
@@ -72,7 +72,7 @@ All builds are for x86_64 and arm64. They include the web UI, the runbooks and t
 
 ### SLES and openSUSE: the RPM
 
-Download the RPM from the [latest release](https://github.com/diyagharte2610/KernelAgent/releases/latest), then:
+Download the RPM from the [latest release](https://github.com/diyagharte26/Kernel-Agent/releases/latest), then:
 
 ```bash
 sudo zypper install --allow-unsigned-rpm ./kernelagent-*.rpm
@@ -86,7 +86,7 @@ ssh -L 8010:127.0.0.1:8010 admin-host
 ### Other distributions: the install script
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/diyagharte2610/KernelAgent/main/packaging/linux/install.sh | sudo sh
+curl -fsSL https://raw.githubusercontent.com/diyagharte26/Kernel-Agent/main/packaging/linux/install.sh | sudo sh
 ```
 
 The service from the RPM or the script runs as its own `kernelagent` user in a hardened systemd sandbox, with
@@ -99,7 +99,7 @@ repository. Every release file has a `.sha256` next to it.
 ```bash
 docker run -d --name kernelagent --restart unless-stopped \
   -p 127.0.0.1:8010:8010 -v kernelagent-data:/data \
-  ghcr.io/diyagharte2610/kernelagent:latest
+  ghcr.io/diyagharte26/kernelagent:latest
 
 docker exec kernelagent kernelagent open --no-browser     # the link to the web UI
 ```
@@ -115,8 +115,8 @@ Keep the port published on `127.0.0.1`. Your data, including encrypted credentia
 With Python 3.11 or newer:
 
 ```bash
-git clone https://github.com/diyagharte2610/KernelAgent.git
-cd KernelAgent
+git clone https://github.com/diyagharte26/Kernel-Agent.git
+cd Kernel-Agent
 ./run.sh            # creates a virtualenv, installs dependencies, starts KernelAgent
 ```
 
@@ -237,7 +237,7 @@ a message broker or workers. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - **Secrets** are encrypted at rest, never shown to the model, and masked in command output.
 - **The audit log** is hash-chained, so you can check that no entry was changed afterwards.
 - **Supply chain.** CI scans dependencies weekly, and release files come with SHA-256 checksums and signed build
-  provenance (`gh attestation verify <file> --repo diyagharte2610/KernelAgent`).
+  provenance (`gh attestation verify <file> --repo diyagharte26/Kernel-Agent`).
 
 **What KernelAgent doesn't protect for you:**
 
@@ -294,7 +294,6 @@ backend/tests/         backend tests
 frontend/              the web UI (React, TypeScript, Vite); the built UI in frontend/dist/ is committed
 Dockerfile             the container image (compose.yaml runs it)
 packaging/             PyInstaller spec; linux/ systemd unit, install script, build; rpm/ the RPM spec
-marketing-video/       the demo video (Remotion)
 ```
 
 To release, push a tag such as `v0.1.0`. [The release workflow](.github/workflows/release.yml) builds the Linux archives,
