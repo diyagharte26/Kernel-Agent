@@ -8,6 +8,6 @@ cryptography>=42
 beautifulsoup4>=4.12
 rich>=13.7
 croniter>=3
-tzdata>=2024.1
+tzdata>=2026.6
 fpdf2>=2.8
 markdown-it-py>=3
